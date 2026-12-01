@@ -17,11 +17,17 @@ import org.springframework.web.server.ResponseStatusException;
 public class CatalogController {
     private final KnowledgeCatalog catalog;
 
-    public CatalogController(KnowledgeCatalog catalog) { this.catalog = catalog; }
+    private final live.curricula.api.rdf.FormalKnowledgeService formal;
+    public CatalogController(KnowledgeCatalog catalog, live.curricula.api.rdf.FormalKnowledgeService formal) {
+        this.catalog = catalog; this.formal=formal;
+    }
 
     @GetMapping("/status")
     public Status status() {
-        return new Status("curricula-api", catalog.available() ? "rdf-active" : "bootstrap", catalog.available());
+        var formalStatus=formal.status();
+        boolean available=catalog.available();
+        return new Status("curricula-api", available ? "rdf-active" : "bootstrap", available,
+                formalStatus.canonicalAvailable(),formalStatus.availability());
     }
 
     @GetMapping("/concepts")
@@ -56,6 +62,7 @@ public class CatalogController {
         }
     }
 
-    public record Status(String service, String stage, boolean knowledgeAvailable) {}
+    public record Status(String service, String stage, boolean knowledgeAvailable, boolean formalSciencesAvailable,
+            live.curricula.api.rdf.FormalEvidenceCatalog.Availability formalEvidenceAvailability) {}
     public record SearchResults(String query, List<ConceptSummary> concepts) {}
 }

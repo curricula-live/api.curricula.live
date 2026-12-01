@@ -123,3 +123,144 @@ Explicit integration of optional runtime configuration and HTTP routing,
 full corpus retrieval, persistent formal storage, activation/rollback of
 the paired formal artifact and operational rehearsal belong to the remaining
 iterations. There is no public file import or administrative query interface.
+
+## Iteration II — operational query and retrieval
+
+The optional immutable reviewed projection is loaded once during Spring
+Boot startup. Configure all four variables together:
+
+| Variable | Meaning |
+| --- | --- |
+| `CURRICULA_FORMAL_PROJECTION_DIR` | Trusted local directory containing the verified reviewed projection |
+| `CURRICULA_FORMAL_PROJECTION_SHA256` | Independently pinned projection manifest SHA-256 |
+| `CURRICULA_FORMAL_CANONICAL_SHA256` | Exact compatible canonical manifest SHA-256 |
+| `CURRICULA_FORMAL_CORPUS_GENERATION` | Exact corpus manifest SHA-256 |
+
+A missing configuration leaves the service in NOT_CONFIGURED. Partial or
+invalid configuration is REJECTED without aborting startup or exposing
+the path in the response. A valid supplement is LOADED even if the
+canonical store is currently empty or selects an incompatible release.
+The process remains healthy; `/api/v1/status` has additive
+`formalSciencesAvailable` and `formalEvidenceAvailability` fields.
+The formal publication route reports configured, loaded, active canonical
+digest, compatibility, scope, and the immutable projection identity.
+Canonical concept detail and search payloads are unchanged; the web
+application can request the adjacent formal summary only when needed.
+The existing canonical read lock spans each formal query's identity
+check and canonical concept validation. The response then uses only
+immutable records from the selected projection; it never looks up
+another publication after releasing that lock.
+
+### Exact local launch
+
+From the API checkout, use Java 25 and the existing Maven wrapper:
+
+```sh
+bash scripts/fetch-formal-fixture.sh
+bash scripts/fetch-native-fixture.sh
+./mvnw -B -ntp -DskipTests package
+
+export CURRICULA_RDF_STORE="$PWD/target/local-iteration-ii-rdf"
+export CURRICULA_RDF_PACKAGE_DIR="$PWD/target/ontology-fixture-rc5"
+export CURRICULA_RDF_MANIFEST_SHA256=57269f00045e7840659ce529448da78bbe3fc6400df4de8053a9dbe9a7b26da2
+export CURRICULA_RDF_COMMIT=fabcb3662459f52c7f192c5790c7e7718a3f1ef8
+export CURRICULA_FORMAL_PROJECTION_DIR="$PWD/target/formal-fixture-rc5"
+export CURRICULA_FORMAL_PROJECTION_SHA256=6975ef7d5a043841acf92ec1896dd15386b05fc959e38794506bdbae052430bb
+export CURRICULA_FORMAL_CANONICAL_SHA256="$CURRICULA_RDF_MANIFEST_SHA256"
+export CURRICULA_FORMAL_CORPUS_GENERATION=b48fba25cd30777f713149938bfdd524fba614950e2dba89716a97203295ab90
+
+# Optional selected native access; omission leaves reviewed evidence operational.
+export CURRICULA_FORMAL_CORPUS_DIR="$PWD/target/native-fixture-rc5"
+export CURRICULA_FORMAL_DECLARATION_SHARDS=tcslib/0fbb65f2072e5cea340e1f69e0bdcd57cd56945b/0000-TCSlib.Programs.jsonl.gz
+
+java -jar target/curricula-api-0.0.1-SNAPSHOT.jar --server.address=127.0.0.1 --server.port=18081
+```
+
+For later launches against the same already activated local store, unset
+the RDF package directory/import pins to avoid unintentionally selecting
+the old canonical release. Leave the formal configuration explicitly
+pinned. Use a separate directory for each rehearsal; never point this
+example at production storage.
+
+### Read-only HTTP interfaces
+
+| GET route | Parameters | Representation |
+| --- | --- | --- |
+| `/api/v1/knowledge/formal/publication` | none | Optional configuration and publication state |
+| `/api/v1/knowledge/formal/evidence` | concept, offset, limit | Reviewed alignment, rationale, declaration summary and review state |
+| `/api/v1/concepts/{slug}/formal` | canonical slug | Lightweight counts and systems |
+| `/api/v1/knowledge/formal/summary` | concept | Equivalent summary by slug or canonical IRI |
+| `/api/v1/knowledge/formal/declaration` | revision | Exact reviewed declaration, without dependencies or shard paths |
+| `/api/v1/knowledge/formal/dependencies` | revision, offset, limit | Single-hop type/definition/proof and transitive axiom observations |
+| `/api/v1/knowledge/formal/search` | q, source, system, kind, concept, offset, limit | Reviewed declaration search, all supplied filters conjunctive |
+| `/api/v1/knowledge/formal/native-declaration` | revision | Exact native declaration in selected local shards |
+
+```sh
+base=http://127.0.0.1:18081/api/v1
+curl -fsS "$base/knowledge/formal/publication"
+curl -fsS "$base/concepts/kruskal-s-algorithm/formal"
+curl -fsS "$base/knowledge/formal/evidence?concept=many-one-reduction"
+curl -fsS "$base/knowledge/formal/search?q=Kruskal&limit=5"
+revision=https://curricula.live/id/formal-sciences/formal/tcslib/revision/0fbb65f2072e5cea340e1f69e0bdcd57cd56945b/declaration/Kruskal.kruskal_optimal
+curl -fsSG "$base/knowledge/formal/declaration" --data-urlencode "revision=$revision"
+curl -fsSG "$base/knowledge/formal/dependencies" --data-urlencode "revision=$revision" --data-urlencode 'limit=10'
+target=https://curricula.live/id/formal-sciences/formal/tcslib/revision/0fbb65f2072e5cea340e1f69e0bdcd57cd56945b/declaration/WordRAM.Instr.reject
+curl -fsSG "$base/knowledge/formal/native-declaration" --data-urlencode "revision=$target"
+```
+
+Reviewed responses have `scope=reviewed-evidence-only`, the immutable
+configured `projection` receipt, and a typed `result`. Publication
+metadata is descriptive and is HTTP 200 even while unavailable.
+Read result states AVAILABLE and NO_REVIEWED_EVIDENCE are HTTP 200;
+UNKNOWN_CONCEPT and NOT_IN_PROJECTION are 404; INCOMPATIBLE_PUBLICATION
+is 409; FORMAL_UNAVAILABLE is 503. Invalid input is HTTP 400 through the
+existing input problem handler. An empty successful search is AVAILABLE
+with total 0. No result interprets a projection miss as nonexistence.
+Offsets are 0–10,000 and limits 1–100 (default 25). Text filters are
+1–160 characters; exact concept identifiers are at most 2,048 characters
+and revision IRIs at most 4,096. Search is a bounded in-memory scan of
+the normalized 395 reviewed declaration search rows, ordered by
+lowercased native name then revision IRI, not a scan of 918,654 declarations.
+Exact declaration and dependency maps and evidence associations are
+precomputed once, not rebuilt during HTTP requests.
+
+The native endpoint has separate scope and availability states.
+`CURRICULA_FORMAL_CORPUS_DIR` must contain the original verified manifest,
+rights, navigation RDF and selected shard pairs;
+`CURRICULA_FORMAL_DECLARATION_SHARDS` is an operator-only comma-separated
+list of exact declaration shard paths present in that manifest. The
+reader validates compressed and logical hashes, file sizes, source
+revision IDs and statement fingerprints, and obtains source system and
+module URL from the original RDF. It permits at most 8 shard pairs, 64
+MiB logical per file, 128 MiB total logical navigation/shard bytes and
+20,000 declaration records. It loads no remote files and indexes the
+selected records once at startup. The explicit local lookup is
+FOUND_NATIVE_DECLARATION (200), NOT_IN_SELECTED_SHARDS (404),
+INCOMPATIBLE_PUBLICATION (409), LOCAL_PARTITION_UNAVAILABLE or
+FORMAL_UNAVAILABLE (503). Corrupt or missing native inputs disable that
+optional index only. The boolean inReviewedProjection describes exact
+membership in the existing reviewed projection, not a review of every
+native declaration. Unselected sources and references remain unresolved
+at this layer. No native declarations become canonical concepts or
+reviewed alignments by being indexed.
+
+The actual selected fixture contains 65 TCSlib declarations and exposes
+the imported but non-projected `WordRAM.Instr.reject` dependency of
+`WordRAM.exec`. P versus NP remains source-reported-open and admitted.
+Lean/Rocq and Lean/Metamath alternatives are kept separately.
+No transitive graph closure or educational prerequisites are inferred.
+
+### Real-fixture HTTP tests
+
+```sh
+CURRICULA_RDF_FIXTURE_RC5=target/ontology-fixture-rc5 \
+CURRICULA_FORMAL_FIXTURE_RC5=target/formal-fixture-rc5 \
+CURRICULA_NATIVE_FIXTURE_RC5=target/native-fixture-rc5 \
+./mvnw -B -ntp -Dtest=FormalHttpIntegrationTests,FormalEvidenceIntegrationTests,HttpContractTests test
+```
+
+The embedded Tomcat tests bind a random loopback port and import the actual
+RC5 canonical fixture, query all 469 alignments over HTTP, verify native
+lookups and reference states, test corrupt/missing inputs and exercise
+concurrent read requests during canonical activation and rollback.
+The API OpenAPI file documents the response and parameter schemas.

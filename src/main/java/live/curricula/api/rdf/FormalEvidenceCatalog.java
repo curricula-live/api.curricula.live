@@ -8,7 +8,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Locale;
+import java.util.Comparator;
+import java.util.TreeSet;
 import java.util.Set;
 import org.apache.jena.vocabulary.RDF;
 import org.apache.jena.vocabulary.SKOS;
@@ -41,15 +43,65 @@ public final class FormalEvidenceCatalog {
     public record DeclarationResult(Availability availability, JsonNode declaration) { }
     public record Dependency(String predicate, String target, String referenceStatus, boolean inReviewedProjection) { }
 
+    public static final String SCOPE = "reviewed-evidence-only";
+    public record DeclarationSummary(String revisionId, String stableId, String name, String source,
+            String formalSystem, String kind, String verificationStatus, String mathematicalStatus,
+            Boolean directAdmission, Boolean independentlyRechecked) { }
+    public record Evidence(Alignment alignment, DeclarationSummary declaration, String reviewState) { }
+    public record ConceptEvidence(Availability availability, String concept, int reviewedAlignments,
+            int distinctDeclarations, List<String> formalSystems) { }
+    private record SearchRow(DeclarationSummary summary, String text, Set<String> concepts) { }
+
     private final Publication publication;
     private final Map<String,List<Alignment>> alignments;
-    private final Map<String,JsonNode> declarations;
+    private final Map<String,DeclarationSummary> summaries;
+    private final Map<String,JsonNode> details;
+    private final Map<String,List<Dependency>> dependencyIndex;
+    private final List<SearchRow> searchIndex;
 
     private FormalEvidenceCatalog(Publication publication, Map<String,List<Alignment>> alignments,
                                   Map<String,JsonNode> declarations) {
         this.publication = publication;
         this.alignments = Map.copyOf(alignments);
-        this.declarations = Map.copyOf(declarations);
+        var summaryMap = new HashMap<String,DeclarationSummary>();
+        var detailMap = new HashMap<String,JsonNode>();
+        var depMap = new HashMap<String,List<Dependency>>();
+        var associations = new HashMap<String,Set<String>>();
+        alignments.forEach((concept, rows) -> rows.forEach(a ->
+                associations.computeIfAbsent(a.revisionId(), k -> new HashSet<>()).add(concept)));
+        var search = new ArrayList<SearchRow>();
+        declarations.forEach((id,node) -> {
+            var summary = new DeclarationSummary(id,node.path("stable_id").asText(),
+                    node.path("name").asText(),node.path("source").asText(),node.path("formal_system").asText(),
+                    node.path("kind").asText(),node.path("verification_status").asText(),
+                    node.path("mathematical_status").asText(),flag(node,"direct_admission"),flag(node,"independently_rechecked"));
+            summaryMap.put(id,summary);
+            var detail = (tools.jackson.databind.node.ObjectNode)node.deepCopy();
+            for(String key:List.of("dependencies","type_dependencies","value_dependencies","transitive_axioms",
+                    "rdf_shard","declaration_shard")) detail.remove(key);
+            detailMap.put(id,detail);
+            var deps = new ArrayList<Dependency>();
+            for(JsonNode edge:node.path("dependencies")){
+                String target=edge.path("target").asText();
+                deps.add(new Dependency(edge.path("predicate").asText(),target,
+                        edge.path("reference_status").asText(),declarations.containsKey(target)));
+            }
+            depMap.put(id,List.copyOf(deps));
+            String searchable = String.join(" ",summary.name(),summary.source(),summary.formalSystem(),
+                    summary.kind(),node.path("module").asText(),node.path("documentation").asText(""),
+                    node.path("elaborated_type").asText("")).toLowerCase(Locale.ROOT);
+            search.add(new SearchRow(summary,searchable,Set.copyOf(associations.getOrDefault(id,Set.of()))));
+        });
+        summaries=Map.copyOf(summaryMap);
+        details=Map.copyOf(detailMap);
+        dependencyIndex=Map.copyOf(depMap);
+        search.sort(Comparator.comparing((SearchRow r)->r.summary().name().toLowerCase(Locale.ROOT))
+                .thenComparing(r->r.summary().revisionId()));
+        searchIndex=List.copyOf(search);
+    }
+
+    private static Boolean flag(JsonNode node,String key) {
+        return node.path(key).isBoolean()?node.path(key).asBoolean():null;
     }
 
     public static FormalEvidenceCatalog open(Path directory, String projectionDigest,
@@ -58,9 +110,11 @@ public final class FormalEvidenceCatalog {
             if (!RdfReleaseVerifier.validDigest(digest)) throw new IOException("Missing or invalid identity pin");
         }
         Path manifestFile = RdfReleaseVerifier.regularFile(directory, "manifest.json");
-        if (!projectionDigest.equals(RdfReleaseVerifier.sha256(manifestFile)))
+        byte[] manifestBytes = boundedBytes(manifestFile, 1024*1024);
+        if (!projectionDigest.equals(java.util.HexFormat.of().formatHex(
+                RdfReleaseVerifier.sha256Digest().digest(manifestBytes))))
             throw new IOException("Formal projection manifest checksum mismatch");
-        JsonNode manifest = JSON.readTree(Files.readAllBytes(manifestFile));
+        JsonNode manifest = JSON.readTree(manifestBytes);
         if (!CONTRACT.equals(manifest.path("contract").asText())
                 || !"reviewed-evidence-only".equals(manifest.path("scope").asText())
                 || !"curricula.formal-corpus/v1".equals(manifest.path("corpus_contract").asText())
@@ -72,13 +126,14 @@ public final class FormalEvidenceCatalog {
             throw new IOException("Unexpected formal projection artifact roster");
         for (String filename : FILES) {
             String digest = artifacts.path(filename).asText();
-            if (!RdfReleaseVerifier.validDigest(digest) ||
+            if (Files.size(RdfReleaseVerifier.regularFile(directory,filename)) > (filename.equals("reviewed.json")?64L*1024*1024:1024*1024)
+                    || !RdfReleaseVerifier.validDigest(digest) ||
                     !digest.equals(RdfReleaseVerifier.sha256(RdfReleaseVerifier.regularFile(directory,filename))))
                 throw new IOException("Invalid formal projection artifact: " + filename);
         }
         Path dataFile = RdfReleaseVerifier.regularFile(directory,"reviewed.json");
         if (Files.size(dataFile) > 64L * 1024 * 1024) throw new IOException("Formal projection exceeds size limit");
-        byte[] dataBytes = Files.readAllBytes(dataFile);
+        byte[] dataBytes = boundedBytes(dataFile,64*1024*1024);
         // Parse exactly the bytes whose identity is checked, even if a file is replaced concurrently.
         if (!artifacts.path("reviewed.json").asText().equals(
                 java.util.HexFormat.of().formatHex(RdfReleaseVerifier.sha256Digest().digest(dataBytes))))
@@ -110,10 +165,19 @@ public final class FormalEvidenceCatalog {
             required(node,"mathematical_status");
             required(node,"kind");
             required(node,"module");
+            for(String field:List.of("revision_id","stable_id","name","source","revision","module","kind",
+                    "formal_system","verification_status","mathematical_status"))
+                if(required(node,field).length()>4096)throw new IOException("Oversized declaration metadata");
+            var boundedDetail=(tools.jackson.databind.node.ObjectNode)node.deepCopy();
+            for(String field:List.of("dependencies","type_dependencies","value_dependencies","transitive_axioms","rdf_shard","declaration_shard"))
+                boundedDetail.remove(field);
+            if(boundedDetail.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>256*1024)
+                throw new IOException("Declaration detail exceeds response bound");
             required(node,"formal_system");
             for (JsonNode edge : node.path("dependencies")) {
                 String predicate = required(edge,"predicate");
                 String target = required(edge,"target");
+                if(target.length()>4096)throw new IOException("Oversized dependency target");
                 String referenceStatus = required(edge,"reference_status");
                 if (!Set.of("formalTypeDependsOn","formalProofDependsOn","formalDefinitionDependsOn","formalUsesAxiom")
                         .stream().anyMatch(p -> predicate.equals(BASE+"vocab/"+p))
@@ -136,6 +200,8 @@ public final class FormalEvidenceCatalog {
                     || !declarations.containsKey(revision)
                     || !fingerprint.equals(declarations.get(revision).path("statement_fingerprint").asText()))
                 throw new IOException("Invalid reviewed alignment: " + id);
+            if(required(node,"rationale").length()>16384 || id.length()>4096 || concept.length()>2048)
+                throw new IOException("Oversized alignment metadata");
             targets.add(revision);
             links.computeIfAbsent(concept,k -> new ArrayList<>()).add(
                     new Alignment(id,concept,revision,role,predicate,fingerprint,required(node,"rationale")));
@@ -149,6 +215,14 @@ public final class FormalEvidenceCatalog {
         links.replaceAll((key,value) -> value.stream().sorted(java.util.Comparator.comparing(Alignment::id)).toList());
         return new FormalEvidenceCatalog(new Publication(canonicalDigest,generation,projectionDigest,
                 count(manifest,"corpus_declarations"),declarations.size(),ids.size(),links.size()), links,declarations);
+    }
+
+    private static byte[] boundedBytes(Path file,int max) throws IOException {
+        try(var stream=Files.newInputStream(file)) {
+            byte[] bytes=stream.readNBytes(max+1);
+            if(bytes.length>max) throw new IOException("Formal artifact exceeds size bound");
+            return bytes;
+        }
     }
 
     private static String encode(String raw) {
@@ -175,6 +249,7 @@ public final class FormalEvidenceCatalog {
     }
 
     public Publication publication() { return publication; }
+    boolean containsRevision(String revision) { return summaries.containsKey(revision); }
 
     /** Holds the canonical read lock across version comparison and concept resolution. */
     public Page<Alignment> evidence(RdfReleaseStore store,String concept,int offset,int limit) {
@@ -196,13 +271,10 @@ public final class FormalEvidenceCatalog {
         return store.readIfActive(dataset -> {
             if (!publication.canonicalManifestSha256().equals(store.status().manifestSha256()))
                 return new DeclarationResult(Availability.INCOMPATIBLE_PUBLICATION,null);
-            JsonNode node=declarations.get(revisionId);
+            JsonNode node=details.get(revisionId);
             // Do not include an unbounded dependency collection in ordinary detail responses.
             if (node==null) return new DeclarationResult(Availability.NOT_IN_PROJECTION,null);
-            var copy=(tools.jackson.databind.node.ObjectNode)node.deepCopy();
-            for(String key:List.of("dependencies","type_dependencies","value_dependencies","transitive_axioms"))
-                copy.remove(key);
-            return new DeclarationResult(Availability.AVAILABLE,copy);
+            return new DeclarationResult(Availability.AVAILABLE,details.get(revisionId).deepCopy());
         }, () -> new DeclarationResult(Availability.FORMAL_UNAVAILABLE,null));
     }
 
@@ -212,14 +284,46 @@ public final class FormalEvidenceCatalog {
         return store.readIfActive(dataset -> {
             if (!publication.canonicalManifestSha256().equals(store.status().manifestSha256()))
                 return page(Availability.INCOMPATIBLE_PUBLICATION,List.of(),offset,limit);
-            JsonNode node=declarations.get(revisionId);
+            JsonNode node=details.get(revisionId);
             if (node==null) return page(Availability.NOT_IN_PROJECTION,List.of(),offset,limit);
-            var all=new ArrayList<Dependency>();
-            for(JsonNode edge:node.path("dependencies")){
-                String target=edge.path("target").asText();
-                all.add(new Dependency(edge.path("predicate").asText(),target,edge.path("reference_status").asText(),declarations.containsKey(target)));
-            }
+            var all=dependencyIndex.get(revisionId);
             return page(Availability.AVAILABLE,all,offset,limit);
         }, () -> page(Availability.FORMAL_UNAVAILABLE,List.of(),offset,limit));
+    }
+
+    public Page<Evidence> evidenceDetails(RdfReleaseStore store,String concept,int offset,int limit) {
+        var result=evidence(store,concept,offset,limit);
+        return new Page<>(result.availability(),result.items().stream()
+                .map(a->new Evidence(a,summaries.get(a.revisionId()),"reviewed")).toList(),result.offset(),result.total());
+    }
+
+    public ConceptEvidence conceptSummary(RdfReleaseStore store,String concept) {
+        var result=evidence(store,concept,0,1);
+        var rows=result.availability()==Availability.AVAILABLE?alignments.get(concept):List.<Alignment>of();
+        var ids=new HashSet<String>();
+        var systems=new TreeSet<String>();
+        for(var a:rows){ids.add(a.revisionId());systems.add(summaries.get(a.revisionId()).formalSystem());}
+        return new ConceptEvidence(result.availability(),concept,rows.size(),ids.size(),List.copyOf(systems));
+    }
+
+    public Page<DeclarationSummary> search(RdfReleaseStore store,String q,String source,String system,
+            String kind,String concept,int offset,int limit) {
+        bounds(offset,limit);
+        return store.readIfActive(dataset -> {
+            if(!publication.canonicalManifestSha256().equals(store.status().manifestSha256()))
+                return page(Availability.INCOMPATIBLE_PUBLICATION,List.of(),offset,limit);
+            if(concept!=null){
+                var asserted=dataset.getNamedModel(BASE+"graph/asserted");
+                if(!asserted.contains(asserted.createResource(concept),RDF.type,SKOS.Concept))
+                    return page(Availability.UNKNOWN_CONCEPT,List.of(),offset,limit);
+            }
+            String term=q==null?"":q.strip().toLowerCase(Locale.ROOT);
+            var matches=searchIndex.stream().filter(r->(source==null||r.summary().source().equalsIgnoreCase(source))
+                    &&(system==null||r.summary().formalSystem().equalsIgnoreCase(system))
+                    &&(kind==null||r.summary().kind().equalsIgnoreCase(kind))
+                    &&(concept==null||r.concepts().contains(concept))
+                    &&r.text().contains(term)).map(SearchRow::summary).toList();
+            return page(Availability.AVAILABLE,matches,offset,limit);
+        },()->page(Availability.FORMAL_UNAVAILABLE,List.of(),offset,limit));
     }
 }

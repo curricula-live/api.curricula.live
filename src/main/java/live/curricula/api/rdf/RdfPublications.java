@@ -80,6 +80,8 @@ public final class RdfPublications implements RdfQueryStore, AutoCloseable {
         }, () -> link(index + 1, view, active, query));
     }
 
+    RdfReleaseStore formalStore() { return store("formal-sciences"); }
+
     private RdfReleaseStore store(String producer) {
         RdfReleaseStore found = byId.get(producer);
         if (found == null) throw new IllegalArgumentException("Unknown ontology producer");
