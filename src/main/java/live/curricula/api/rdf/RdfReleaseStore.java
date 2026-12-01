@@ -216,13 +216,22 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
         }
         if (selection.previousReceipt()!=null) {
             var previous=KnowledgeInstallation.read(root,selection.previousReceipt());
-            if(!previous.canonicalDigest().equals(selection.previous()))throw new IOException("Previous receipt conflicts with canonical state");
+            if(!previous.canonicalDigest().equals(selection.previous()) ||
+                    !previous.commit().equals(Files.readString(RdfReleaseVerifier.regularFile(
+                        releases.resolve(selection.previous()),"source-commit.txt")).trim()))
+                throw new IOException("Previous receipt conflicts with canonical state");
             previous.validate();
         }
         switchTo(selection.previous(),selection.previousReceipt(),selection.managed());
         return status();
     }
 
+    synchronized Status rollbackKnowledge(String expectedPreviousReceipt) throws IOException {
+        ensureOpen();
+        if(!RdfReleaseVerifier.validDigest(expectedPreviousReceipt) ||
+                !expectedPreviousReceipt.equals(previousReceiptId()))throw new IOException("Previous receipt differs from requested rollback");
+        return rollback();
+    }
     public boolean managedSelection() { return selection!=null && selection.managed(); }
     public String receiptId() { return selection==null?null:selection.receipt(); }
     public String previousReceiptId() { return selection==null?null:selection.previousReceipt(); }

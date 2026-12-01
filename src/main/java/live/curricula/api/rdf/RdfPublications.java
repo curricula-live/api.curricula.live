@@ -57,6 +57,9 @@ public final class RdfPublications implements RdfQueryStore, AutoCloseable {
     public RdfReleaseStore.Status selectKnowledge(String digest) throws IOException {
         return formalStore().selectKnowledge(digest);
     }
+    public RdfReleaseStore.Status rollbackKnowledge(String expectedPreviousReceipt) throws IOException {
+        return formalStore().rollbackKnowledge(expectedPreviousReceipt);
+    }
     public boolean managedKnowledge(){return formalStore().managedSelection();}
     public String knowledgeReceipt(){return formalStore().receiptId();}
     public String previousKnowledgeReceipt(){return formalStore().previousReceiptId();}

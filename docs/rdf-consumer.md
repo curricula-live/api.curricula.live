@@ -393,6 +393,7 @@ the packaged Java application with one of these arguments:
     knowledge-select RECEIPT_SHA256
     knowledge-activate /path/to/bundle RECEIPT_SHA256
     knowledge-status
+    knowledge-rollback EXPECTED_PREVIOUS_RECEIPT_SHA256
     rdf-rollback formal-sciences
 
 Install validates and copies only manifest-listed inputs into
@@ -424,5 +425,7 @@ formal environment variables. A missing/corrupt optional layer degrades
 only that layer; canonical queries stay available. The formal publication
 endpoint exposes managed, receipt and previousReceipt as well as the actual
 loaded projection and native status. An explicit rollback validates the
-previous receipt before selecting it. Run the operator commands only when
+previous receipt before selecting it. The knowledge-rollback command also
+requires the intended previous receipt as a pin, checked under the store lock.
+The offline knowledge-status command includes the actual loaded formal status. Run the operator commands only when
 the owning API process is stopped; do not expose them over HTTP.
