@@ -111,6 +111,58 @@ class KnowledgeInstallationTests {
         Files.createDirectory(root.resolve("knowledge/.staging-interrupted"));
         try(var store=open(root)){assertFalse(Files.exists(root.resolve("knowledge/.staging-interrupted")));}
     }
+    @Test void switchesDifferentRealCanonicalPublicationsAndPreservesLegacyRecovery()throws Exception{
+        Path previous=fixture("CURRICULA_RDF_FIXTURE");
+        Path complete=bundle("complete",true,true),root=temp.resolve("different-store");
+        String completeId=digest(complete);
+        try(var store=open(root)){
+            store.ingest("formal-sciences",previous,RdfReleaseIntegrationTests.PINNED_MANIFEST,RdfReleaseIntegrationTests.PINNED_COMMIT);
+            store.activateKnowledge(complete,completeId);
+            assertEquals(CANONICAL,store.status().manifestSha256());
+            assertEquals(completeId,store.knowledgeReceipt());
+            assertThrows(IOException.class,()->store.rollbackKnowledge(completeId));
+            store.rollback("formal-sciences");
+            assertEquals(RdfReleaseIntegrationTests.PINNED_MANIFEST,store.status().manifestSha256());
+            assertTrue(store.managedKnowledge());assertNull(store.knowledgeReceipt());
+        }
+        try(var store=open(root)){
+            var service=new FormalKnowledgeService(store,new MockEnvironment().withProperty("CURRICULA_FORMAL_PROJECTION_DIR",
+                    complete.resolve("reviewed").toString()));
+            assertFalse(service.status().configured());
+            store.rollbackKnowledge(completeId);
+            assertEquals(CANONICAL,store.status().manifestSha256());
+        }
+        try(var store=open(root)){
+            assertEquals(469,new FormalKnowledgeService(store,new MockEnvironment()).loadedPublication().reviewedAlignments());
+        }
+    }
+
+    @Test void canonicalAttributionAndOptionalNativeDamage()throws Exception{
+        Path complete=bundle("complete",true,true),root=temp.resolve("rights-store");
+        var receipt=(tools.jackson.databind.node.ObjectNode)JSON.readTree(Files.readString(complete.resolve("receipt.json")));
+        var rights=receipt.putObject("canonical_rights");
+        // Synthetic operational attribution files are used only to test preservation.
+        for(String name:List.of("LICENSE","NOTICE.md")){
+            Path file=complete.resolve("canonical").resolve(name);Files.writeString(file,"operational fixture "+name);
+            rights.put(name,RdfReleaseVerifier.sha256(file));
+        }
+        Files.writeString(complete.resolve("receipt.json"),JSON.writeValueAsString(receipt));
+        String id=digest(complete);
+        try(var store=open(root)){
+            store.activateKnowledge(complete,id);
+            Path installed=root.resolve("knowledge").resolve(id);
+            assertEquals(rights.path("LICENSE").asText(),RdfReleaseVerifier.sha256(installed.resolve("canonical/LICENSE")));
+            Files.delete(installed.resolve("native").resolve(SHARD));
+        }
+        try(var store=open(root)){
+            var service=new FormalKnowledgeService(store,new MockEnvironment());
+            assertTrue(service.status().canonicalAvailable());
+            assertTrue(service.status().loaded());
+            assertEquals(469,service.loadedPublication().reviewedAlignments());
+            assertTrue(service.status().nativeLookup().configured());assertFalse(service.status().nativeLookup().loaded());
+        }
+    }
+
     @Test void abruptTerminationAroundPairedSelection()throws Exception{
         Path complete=bundle("complete",true,true),bare=bundle("bare",false,false),root=temp.resolve("store");
         String completeId=digest(complete),bareId=digest(bare);

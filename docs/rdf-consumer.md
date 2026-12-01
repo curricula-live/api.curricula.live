@@ -360,6 +360,12 @@ The operator input is a directory containing receipt.json, canonical/ (the
 exact RDF release), reviewed/ (optional exact reviewed projection), and
 native/ (optional exact corpus manifest, rights, navigation and selected pairs).
 Pin the SHA-256 of receipt.json independently of the input directory.
+For actual RC5 candidate installations, include canonical/LICENSE and
+canonical/NOTICE.md from the pinned producer commit and their exact hashes
+under canonical_rights in the receipt. The older canonical contract has no
+rights entries in its dist manifest; this additive receipt field preserves
+and validates the separate attribution files. Older operational fixtures
+without those files remain readable.
 
 Example receipt (candidate staging only):
 

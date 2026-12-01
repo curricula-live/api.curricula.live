@@ -9,7 +9,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Operator-owned content-addressed installation. Only the store selection commits activation. */
 record KnowledgeInstallation(Path directory,String canonicalDigest,String commit,String version,
-                             String projectionDigest,String generation,List<String> shards) {
+                             String projectionDigest,String generation,List<String> shards,Map<String,String> canonicalRights) {
     private static final JsonMapper JSON=JsonMapper.builder().build();
     private static final long MAX_FILE=128L*1024*1024;
     private static final List<String> RIGHTS=List.of("NOTICE.md","Apache-2.0.txt","CC0-1.0.txt","MPL-2.0.txt");
@@ -75,7 +75,19 @@ record KnowledgeInstallation(Path directory,String canonicalDigest,String commit
         }
         require(shards.size()<=8&&new HashSet<>(shards).size()==shards.size()
                 &&(projection!=null||shards.isEmpty()),"Invalid native scope");
-        return new KnowledgeInstallation(directory,canonical,commit.toLowerCase(Locale.ROOT),version,projection,generation,List.copyOf(shards));
+        Map<String,String> rights=new TreeMap<>();
+        var rightsNode=r.path("canonical_rights");
+        if(!rightsNode.isMissingNode()){
+            require(rightsNode.isObject()&&rightsNode.size()==2,"Expected canonical LICENSE and NOTICE.md identities");
+            for(String name:List.of("LICENSE","NOTICE.md"))rights.put(name,pin(rightsNode,name));
+        }
+        // Optional provenance pins describe the transport/checkpoint artifacts;
+        // runtime artifact identities are the independently pinned manifests.
+        if(r.has("projection_source_commit"))require(projection!=null&&RdfReleaseVerifier.validCommit(
+                r.path("projection_source_commit").asText()),"Invalid projection source commit");
+        for(String key:List.of("projection_archive_sha256","corpus_archive_index_sha256"))
+            if(r.has(key)){require(projection!=null,"Unexpected formal transport identity");pin(r,key);}
+        return new KnowledgeInstallation(directory,canonical,commit.toLowerCase(Locale.ROOT),version,projection,generation,List.copyOf(shards),Map.copyOf(rights));
     }
     static KnowledgeInstallation read(Path root,String digest)throws IOException{
         require(RdfReleaseVerifier.validDigest(digest),"Invalid receipt identity");
@@ -99,7 +111,7 @@ record KnowledgeInstallation(Path directory,String canonicalDigest,String commit
     }
     private void copy(Path stage)throws IOException{
         List<String> canonical=new ArrayList<>(RdfReleaseVerifier.files(RdfOntologyRegistry.FORMAL_SCIENCES));
-        canonical.add("manifest.json");
+        canonical.add("manifest.json");canonical.addAll(canonicalRights.keySet());
         copyFiles(directory,stage,List.of("receipt.json"));
         copyFiles(directory.resolve("canonical"),stage.resolve("canonical"),canonical);
         if(projectionDigest!=null){
@@ -119,6 +131,11 @@ record KnowledgeInstallation(Path directory,String canonicalDigest,String commit
     void validate()throws IOException{
         var canonical=RdfReleaseVerifier.verify(directory.resolve("canonical"),canonicalDigest);
         require(version.equals(canonical.version()),"Canonical version mismatch");
+        for(var right:canonicalRights.entrySet()){
+            Path file=safe(directory.resolve("canonical"),right.getKey());
+            require(Files.size(file)<=1024*1024&&RdfReleaseVerifier.sha256(file).equals(right.getValue()),
+                    "Canonical attribution checksum mismatch");
+        }
         if(projectionDigest!=null)FormalEvidenceCatalog.open(directory.resolve("reviewed"),projectionDigest,canonicalDigest,generation);
         if(!shards.isEmpty())NativeDeclarationCatalog.open(directory.resolve("native"),generation,String.join(",",shards));
     }
