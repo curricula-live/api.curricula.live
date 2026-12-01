@@ -860,7 +860,7 @@ components:
         reviewedConcepts: { type: integer, minimum: 0, examples: [353] }
     FormalPublicationStatus:
       type: object
-      required: [configured, loaded, canonicalAvailable, activeCanonicalManifestSha256, availability, configurationState, scope, publication, nativeLookup]
+      required: [configured, loaded, canonicalAvailable, activeCanonicalManifestSha256, availability, configurationState, scope, publication, nativeLookup, managed, receipt, previousReceipt]
       properties:
         configured: { type: boolean }
         loaded: { type: boolean }
@@ -873,6 +873,9 @@ components:
           oneOf:
             - $ref: '#/components/schemas/FormalPublication'
             - { type: "null" }
+        managed: { type: boolean, description: Selection is controlled by the durable knowledge receipt rather than startup environment inputs. }
+        receipt: { type: [string, "null"], description: Active receipt SHA-256 if selected. }
+        previousReceipt: { type: [string, "null"], description: Previous receipt SHA-256 if retained. }
         nativeLookup:
           type: object
           required: [configured, loaded, selectedShards, indexedDeclarations, scope]

@@ -18,7 +18,7 @@ public final class FormalKnowledgeService {
     private final boolean nativeConfigured;
     public record Status(boolean configured, boolean loaded, boolean canonicalAvailable,
             String activeCanonicalManifestSha256, Availability availability, String configurationState,
-            String scope, Publication publication, NativeDeclarationCatalog.Status nativeLookup) { }
+            String scope, Publication publication, NativeDeclarationCatalog.Status nativeLookup, boolean managed, String receipt, String previousReceipt) { }
 
     public FormalKnowledgeService(RdfPublications publications,Environment env) {
         store=publications.formalStore();
@@ -26,7 +26,25 @@ public final class FormalKnowledgeService {
         String digest=env.getProperty("CURRICULA_FORMAL_PROJECTION_SHA256");
         String canonical=env.getProperty("CURRICULA_FORMAL_CANONICAL_SHA256");
         String generation=env.getProperty("CURRICULA_FORMAL_CORPUS_GENERATION");
-        configured=dir!=null||digest!=null||canonical!=null||generation!=null;
+        String corpusDir=env.getProperty("CURRICULA_FORMAL_CORPUS_DIR");
+        String shards=env.getProperty("CURRICULA_FORMAL_DECLARATION_SHARDS");
+        boolean managed=store.managedSelection();
+        boolean receiptRejected=false;
+        if(managed){
+            dir=digest=canonical=generation=corpusDir=shards=null;
+            try{
+                var installed=store.selectedInstallation();
+                if(installed!=null && installed.projectionDigest()!=null){
+                    dir=installed.directory().resolve("reviewed").toString();
+                    digest=installed.projectionDigest();canonical=installed.canonicalDigest();generation=installed.generation();
+                    if(!installed.shards().isEmpty()){
+                        corpusDir=installed.directory().resolve("native").toString();
+                        shards=String.join(",",installed.shards());
+                    }
+                }
+            }catch(IOException|RuntimeException failure){receiptRejected=true;}
+        }
+        configured=receiptRejected||dir!=null||digest!=null||canonical!=null||generation!=null;
         FormalEvidenceCatalog loaded=null;
         if(configured) {
             try {
@@ -39,8 +57,6 @@ public final class FormalKnowledgeService {
         }
         catalog=loaded;
         state=!configured?"NOT_CONFIGURED":catalog==null?"REJECTED":"LOADED";
-        String corpusDir=env.getProperty("CURRICULA_FORMAL_CORPUS_DIR");
-        String shards=env.getProperty("CURRICULA_FORMAL_DECLARATION_SHARDS");
         nativeConfigured=corpusDir!=null||shards!=null;
         NativeDeclarationCatalog local=null;
         if(nativeConfigured&&catalog!=null){
@@ -61,7 +77,7 @@ public final class FormalKnowledgeService {
                 p.canonicalManifestSha256().equals(active.manifestSha256())?Availability.AVAILABLE:Availability.INCOMPATIBLE_PUBLICATION;
         return new Status(configured,p!=null,active.available(),active.manifestSha256(),availability,state,SCOPE,p,
                 new NativeDeclarationCatalog.Status(nativeConfigured,nativeCatalog!=null,nativeCatalog==null?0:nativeCatalog.shardCount(),
-                        nativeCatalog==null?0:nativeCatalog.size(),NativeDeclarationCatalog.SCOPE));
+                        nativeCatalog==null?0:nativeCatalog.size(),NativeDeclarationCatalog.SCOPE),store.managedSelection(),store.receiptId(),store.previousReceiptId());
     }
     public static String concept(String id) {
         if(id==null||id.isBlank()||id.length()>2048) throw new IllegalArgumentException("Invalid concept identifier");

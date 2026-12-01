@@ -58,7 +58,7 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
                          String sourceCommit, Map<String, Long> namedGraphs, int concepts) { }
 
     private record Active(Dataset dataset, VerifiedRelease publication, String sourceCommit) { }
-    private record Selection(String active, String previous) { }
+    private record Selection(String active, String previous, String receipt, String previousReceipt, boolean managed) { }
 
     enum Transition { RELEASE_PROMOTED, BEFORE_SELECTION_REPLACE, AFTER_SELECTION_REPLACE }
 
@@ -178,6 +178,12 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
     public synchronized Status ingest(Path packageDir, String pinnedManifestSha256, String sourceCommit)
             throws IOException {
         ensureOpen();
+        if (managedSelection()) throw new IOException("Use knowledge-activate for managed publications");
+        return ingestSelected(packageDir,pinnedManifestSha256,sourceCommit,null,false,true);
+    }
+
+    private Status ingestSelected(Path packageDir,String pinnedManifestSha256,String sourceCommit,String receipt,boolean managed,boolean activate)
+            throws IOException {
         if (!RdfReleaseVerifier.validCommit(sourceCommit)) {
             throw new IllegalArgumentException("A full immutable source commit SHA is required");
         }
@@ -185,16 +191,18 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
         Path staged = Files.createTempDirectory(releases, STAGING);
         try {
             Path snapshot = Files.createDirectory(staged.resolve("package"));
-            Files.copy(RdfReleaseVerifier.regularFile(packageDir, "manifest.json"), snapshot.resolve("manifest.json"));
+            copySnapshot(packageDir,snapshot,"manifest.json");
             for (String name : RdfReleaseVerifier.files(producer)) {
-                Files.copy(RdfReleaseVerifier.regularFile(packageDir, name), snapshot.resolve(name));
+                copySnapshot(packageDir,snapshot,name);
             }
             VerifiedRelease publication = RdfReleaseVerifier.verify(snapshot, pinnedManifestSha256, producer);
             Path releaseDir = releases.resolve(publication.manifestSha256());
             if (!Files.exists(releaseDir)) {
                 prepareRelease(staged, publication, sourceCommit.toLowerCase(Locale.ROOT), releaseDir);
             }
-            switchTo(publication.manifestSha256());
+            if (managed && !sourceCommit.equals(Files.readString(releaseDir.resolve("source-commit.txt")).trim()))
+                throw new IOException("Stored canonical source commit differs from receipt");
+            if(activate)switchTo(publication.manifestSha256(),receipt,managed);
             return status();
         } finally {
             if (Files.exists(staged)) deleteTree(staged);
@@ -206,8 +214,44 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
         if (selection == null || selection.previous() == null) {
             throw new IOException("No previous release is recorded");
         }
-        switchTo(selection.previous());
+        if (selection.previousReceipt()!=null) {
+            var previous=KnowledgeInstallation.read(root,selection.previousReceipt());
+            if(!previous.canonicalDigest().equals(selection.previous()))throw new IOException("Previous receipt conflicts with canonical state");
+            previous.validate();
+        }
+        switchTo(selection.previous(),selection.previousReceipt(),selection.managed());
         return status();
+    }
+
+    public boolean managedSelection() { return selection!=null && selection.managed(); }
+    public String receiptId() { return selection==null?null:selection.receipt(); }
+    public String previousReceiptId() { return selection==null?null:selection.previousReceipt(); }
+    KnowledgeInstallation selectedInstallation() throws IOException {
+        if(receiptId()==null)return null;
+        var installed=KnowledgeInstallation.read(root,receiptId());
+        if(!installed.canonicalDigest().equals(status().manifestSha256()) ||
+                !installed.commit().equals(status().sourceCommit()) || !installed.version().equals(status().version())) throw new IOException("Selected receipt conflicts with canonical state");
+        return installed;
+    }
+
+    synchronized Status installKnowledge(Path bundle,String receiptDigest,boolean activate) throws IOException {
+        ensureOpen();
+        var installed=KnowledgeInstallation.install(root,bundle,receiptDigest);
+        return ingestSelected(installed.directory().resolve("canonical"),installed.canonicalDigest(),installed.commit(),receiptDigest,true,activate);
+    }
+
+    synchronized Status selectKnowledge(String receiptDigest) throws IOException {
+        ensureOpen();
+        var installed=KnowledgeInstallation.read(root,receiptDigest);
+        installed.validate();
+        return ingestSelected(installed.directory().resolve("canonical"),installed.canonicalDigest(),installed.commit(),receiptDigest,true,true);
+    }
+
+    private static void copySnapshot(Path source,Path destination,String name)throws IOException {
+        // Copy bytes, not read-only permissions from immutable installation inputs.
+        try(var stream=Files.newInputStream(RdfReleaseVerifier.regularFile(source,name))){
+            Files.copy(stream,destination.resolve(name));
+        }
     }
 
     private void prepareRelease(Path staged, VerifiedRelease publication, String sourceCommit,
@@ -248,11 +292,15 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
         Path state = root.resolve(STATE_FILE);
         if (Files.exists(state)) {
             List<String> lines = Files.readAllLines(state);
-            if (lines.size() != 2) throw new IOException("Invalid RDF release selection");
+            if (lines.size() != 2 && lines.size() != 4) throw new IOException("Invalid RDF release selection");
             String active = checkDigest(lines.getFirst());
-            String previous = ABSENT.equals(lines.getLast()) ? null : checkDigest(lines.getLast());
-            if (active.equals(previous)) throw new IOException("Invalid RDF release selection");
-            return new Selection(active, previous);
+            String previous = optionalDigest(lines.get(1));
+            String receipt=lines.size()==4?optionalDigest(lines.get(2)):null;
+            String previousReceipt=lines.size()==4?optionalDigest(lines.get(3)):null;
+            if (active.equals(previous) && java.util.Objects.equals(receipt,previousReceipt))
+                throw new IOException("Invalid RDF release selection");
+            if(previous==null && previousReceipt!=null)throw new IOException("Invalid previous receipt");
+            return new Selection(active,previous,receipt,previousReceipt,lines.size()==4);
         }
 
         // Read the old format until the first successful activation. An old
@@ -263,7 +311,11 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
         Path legacyPrevious = root.resolve("previous.txt");
         String previous = Files.exists(legacyPrevious)
                 ? checkDigest(Files.readString(legacyPrevious).trim()) : null;
-        return new Selection(active, active.equals(previous) ? null : previous);
+        return new Selection(active, active.equals(previous) ? null : previous,null,null,false);
+    }
+
+    private static String optionalDigest(String value) throws IOException {
+        return ABSENT.equals(value)?null:checkDigest(value);
     }
 
     private static String checkDigest(String digest) throws IOException {
@@ -364,17 +416,20 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
         return RDFParser.source(path).lang(lang).strict(true).checking(true);
     }
 
-    private void switchTo(String digest) throws IOException {
+    private void switchTo(String digest,String receipt,boolean managed) throws IOException {
         mutex.writeLock().lock();
         try {
-            if (selection != null && selection.active().equals(digest)) return;
-            Active candidate = openVerified(digest);
+            if (selection != null && selection.active().equals(digest) &&
+                    java.util.Objects.equals(selection.receipt(),receipt) && selection.managed()==managed) return;
+            boolean sameCanonical=selection!=null && selection.active().equals(digest);
+            Active candidate = sameCanonical?current:openVerified(digest);
             Active old = current;
-            var next = new Selection(digest, selection == null ? null : selection.active());
+            var next = new Selection(digest, selection == null ? null : selection.active(),receipt,receiptId(),managed);
             Path temp = null;
             try {
                 temp = Files.createTempFile(root, STATE_TEMP, ".tmp");
-                Files.writeString(temp, next.active() + "\n" + (next.previous() == null ? ABSENT : next.previous()) + "\n");
+                Files.writeString(temp, next.active() + "\n" + (next.previous() == null ? ABSENT : next.previous()) + "\n"
+                        +(managed?(receipt==null?ABSENT:receipt)+"\n"+(next.previousReceipt()==null?ABSENT:next.previousReceipt())+"\n":""));
                 force(temp, StandardOpenOption.WRITE);
                 transitions.reached(Transition.BEFORE_SELECTION_REPLACE);
                 Files.move(temp, root.resolve(STATE_FILE),
@@ -388,7 +443,7 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
                 force(root, StandardOpenOption.READ);
             } finally {
                 Active detached = current == candidate ? old : candidate;
-                if (detached != null) closeDataset(detached.dataset());
+                if (!sameCanonical && detached != null) closeDataset(detached.dataset());
                 if (temp != null) Files.deleteIfExists(temp);
             }
         } finally {
@@ -397,6 +452,10 @@ public final class RdfReleaseStore implements RdfQueryStore, AutoCloseable {
     }
 
     private void cleanupInterruptedWrites() throws IOException {
+        Path knowledge=root.resolve("knowledge");
+        if(Files.isDirectory(knowledge))try(var paths=Files.list(knowledge)){
+            for(Path path:paths.toList())if(path.getFileName().toString().startsWith(".staging-"))deleteTree(path);
+        }
         try (var children = Files.list(releases)) {
             for (Path child : children.toList()) {
                 String name = child.getFileName().toString();

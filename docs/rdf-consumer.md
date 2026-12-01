@@ -352,3 +352,77 @@ Remaining work is narrowly operational:
 The current native lookup is intentionally limited to explicitly selected
 local shards. Broader free-text inventory search and full transitive
 closure are outside the initial deployment requirement.
+
+### Managed knowledge installations (Iteration III)
+
+Use an isolated, stopped API store with the existing exclusive store lock.
+The operator input is a directory containing receipt.json, canonical/ (the
+exact RDF release), reviewed/ (optional exact reviewed projection), and
+native/ (optional exact corpus manifest, rights, navigation and selected pairs).
+Pin the SHA-256 of receipt.json independently of the input directory.
+
+Example receipt (candidate staging only):
+
+    {
+      "contract": "curricula.knowledge-installation/v1",
+      "producer": "formal-sciences",
+      "canonical_contract": "curricula.rdf-release/v1",
+      "canonical_commit": "fabcb3662459f52c7f192c5790c7e7718a3f1ef8",
+      "canonical_version": "1.1.0",
+      "canonical_manifest_sha256": "57269f00045e7840659ce529448da78bbe3fc6400df4de8053a9dbe9a7b26da2",
+      "projection_contract": "curricula.formal-consumption/v1",
+      "projection_manifest_sha256": "6975ef7d5a043841acf92ec1896dd15386b05fc959e38794506bdbae052430bb",
+      "corpus_contract": "curricula.formal-corpus/v1",
+      "corpus_generation": "b48fba25cd30777f713149938bfdd524fba614950e2dba89716a97203295ab90",
+      "native_shards": [],
+      "scope": "staging",
+      "approval": "candidate"
+    }
+
+Set both projection_manifest_sha256 and corpus_generation to JSON null for
+an explicit canonical-only receipt (native_shards must then be empty).
+The projection manifest is the installed artifact identity; the producer
+archive hash is a transport pin, not a second runtime identity. Native
+paths are pinned transitively by the exact corpus manifest, including
+compressed and logical hashes. No request-time download.
+
+With CURRICULA_RDF_STORE set to an explicit isolated writable path, run
+the packaged Java application with one of these arguments:
+
+    knowledge-install /path/to/bundle RECEIPT_SHA256
+    knowledge-select RECEIPT_SHA256
+    knowledge-activate /path/to/bundle RECEIPT_SHA256
+    knowledge-status
+    rdf-rollback formal-sciences
+
+Install validates and copies only manifest-listed inputs into
+knowledge/<receipt-sha256>/, fsyncs and promotes the installation, and
+prepares canonical TDB2 through the existing importer without selecting it.
+Select revalidates the installed receipt and artifacts before activation.
+Activate combines the two steps. The existing releases/<canonical-sha256>/
+TDB2 data is reused if already imported. Installed artifact files are
+read-only and owned by the store operator; do not edit them. A stopped
+store backup includes the whole directory (including knowledge and releases).
+Never put credentials or unrelated data inside a store.
+
+The existing atomic release-state record retains its canonical active and
+previous lines. A managed record has two additional lines: active and
+previous receipt digests (or "-" for absent). All four lines are replaced
+by one fsynced atomic rename, under the exclusive store lock. This supports
+different supplements for the same canonical digest without reopening the
+dataset. A crash before selection leaves the prior selection; a crash
+after selection exposes the new complete identity. Unselected installed
+artifacts can be reused; interrupted staging directories are cleaned on
+the next open. A rollback to a legacy canonical-only selection stays
+managed, so stale startup inputs cannot silently reintroduce a supplement.
+The ordinary legacy two-line record remains readable, but legacy formal
+rdf-import is rejected once managed mode is selected. Other producers
+retain independent state and import semantics.
+
+At startup the managed selection overrides legacy canonical import and
+formal environment variables. A missing/corrupt optional layer degrades
+only that layer; canonical queries stay available. The formal publication
+endpoint exposes managed, receipt and previousReceipt as well as the actual
+loaded projection and native status. An explicit rollback validates the
+previous receipt before selecting it. Run the operator commands only when
+the owning API process is stopped; do not expose them over HTTP.

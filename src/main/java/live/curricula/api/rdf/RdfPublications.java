@@ -48,6 +48,19 @@ public final class RdfPublications implements RdfQueryStore, AutoCloseable {
         return store(producer).ingest(dir, digest, commit);
     }
 
+    public RdfReleaseStore.Status activateKnowledge(Path bundle,String digest) throws IOException {
+        return formalStore().installKnowledge(bundle,digest,true);
+    }
+    public RdfReleaseStore.Status installKnowledge(Path bundle,String digest) throws IOException {
+        return formalStore().installKnowledge(bundle,digest,false);
+    }
+    public RdfReleaseStore.Status selectKnowledge(String digest) throws IOException {
+        return formalStore().selectKnowledge(digest);
+    }
+    public boolean managedKnowledge(){return formalStore().managedSelection();}
+    public String knowledgeReceipt(){return formalStore().receiptId();}
+    public String previousKnowledgeReceipt(){return formalStore().previousReceiptId();}
+
     public RdfReleaseStore.Status rollback(String producer) throws IOException { return store(producer).rollback(); }
 
     public Map<String, RdfReleaseStore.Status> statuses() {

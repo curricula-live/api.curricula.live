@@ -19,7 +19,7 @@ public class RdfStoreConfiguration {
         String storage = environment.getProperty("CURRICULA_RDF_STORE", "./var/rdf");
         RdfPublications store = new RdfPublications(Path.of(storage), registry);
         String packageDirectory = environment.getProperty("CURRICULA_RDF_PACKAGE_DIR");
-        if (packageDirectory != null && !packageDirectory.isBlank()) {
+        if (!store.managedKnowledge() && packageDirectory != null && !packageDirectory.isBlank()) {
             try {
                 store.ingest("formal-sciences", Path.of(packageDirectory),
                         environment.getProperty("CURRICULA_RDF_MANIFEST_SHA256"),
