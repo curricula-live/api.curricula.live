@@ -264,3 +264,91 @@ RC5 canonical fixture, query all 469 alignments over HTTP, verify native
 lookups and reference states, test corrupt/missing inputs and exercise
 concurrent read requests during canonical activation and rollback.
 The API OpenAPI file documents the response and parameter schemas.
+
+### Iteration II measured HTTP qualification
+
+Measured on tower (Linux x86_64, Intel Core i7-9700F, 8 logical CPUs,
+15.54 GiB RAM, Temurin 25.0.5.1). JVM flags:
+`-Xms128m -Xmx768m -XX:ActiveProcessorCount=4`.
+The actual packaged Spring Boot JAR was launched as three independent
+loopback processes with the same isolated pre-imported TDB2 store.
+The offline import took 7.09 seconds. The OS cache was not flushed.
+Each route had one initial request, ten warmup requests, 80 sequential
+measurements and 80 measurements with eight concurrent workers. Each
+measurement includes a new loopback HTTP connection and full response
+body. Across all three profiles there were 2,400 timed requests.
+All timed requests returned HTTP 200.
+
+The full receipt, including the reviewed-only and canonical-only
+profiles, is [iteration-ii-http-benchmark.json](evidence/iteration-ii-http-benchmark.json).
+These are the combined reviewed-and-native results:
+
+| Workload | First request ms | Warm median ms | Warm p95 ms | 8-worker p95 ms | Response bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Canonical search, Kruskal | 130.542 | 60.017 | 67.910 | 279.467 | 1,246 |
+| Canonical concept detail | 5.994 | 7.258 | 7.911 | 4.247 | 138 |
+| Reviewed evidence | 17.908 | 7.166 | 8.027 | 4.895 | 5,301 |
+| Formal declaration | 6.246 | 1.607 | 6.733 | 5.345 | 1,851 |
+| Formal dependencies (25) | 6.084 | 1.612 | 2.332 | 4.353 | 7,584 |
+| Reviewed search | 8.194 | 5.088 | 5.755 | 4.498 | 3,806 |
+| Selected native declaration | 5.819 | 4.751 | 5.335 | 3.841 | 1,374 |
+
+| Runtime profile | Startup to health | Heap after first requests and explicit GC (KiB) | RSS at same sample (KiB) |
+| --- | ---: | ---: | ---: |
+| Canonical only | 6.559 s | 32,646 | 334,564 |
+| Reviewed supplement | 7.645 s | 41,096 | 347,860 |
+| Reviewed and selected native | 6.714 s | 41,368 | 344,964 |
+
+The reviewed profile used about 8.25 MiB more retained heap than the
+canonical-only profile in this sample. The 65-record native profile
+added about 0.27 MiB above the reviewed profile. These are comparative
+observations after differing first-request workloads, not isolated
+allocation accounting. RSS and startup vary with JIT, cache, scheduling
+and GC; no speedup is inferred from the order of startup measurements.
+The canonical TDB2 text search is the slowest measured path, particularly
+its concurrent tail; no new query engine is justified for this fixture.
+No production capacity, full-corpus performance or Oracle latency is
+claimed. The test only covers one local native shard.
+
+Reproduce the benchmark using the existing fixtures and packaged JAR:
+
+```sh
+python3 scripts/benchmark-formal-http.py \
+  --java "$JAVA_HOME/bin/java" --jcmd "$JAVA_HOME/bin/jcmd" \
+  --jar target/curricula-api-0.0.1-SNAPSHOT.jar \
+  --canonical target/ontology-fixture-rc5 \
+  --projection target/formal-fixture-rc5 \
+  --native target/native-fixture-rc5 \
+  --output target/iteration-ii-benchmark.json
+```
+
+### Iteration III handoff
+
+The HTTP implementation is commit
+`8848b12437e68546c3071fc3a07dcb3eb0bcb6eb`.
+The selected original native fixture and operator lookup are producer
+commit `54065cb4d124a52ba0ce6707dff2c526e7cb4727`.
+The canonical six-file package and three existing contract IDs are
+unchanged. No frontend or database repository changes were needed.
+
+Remaining work is narrowly operational:
+
+1. Define an immutable local installation layout and trusted paired
+   canonical/projection/corpus lock or receipt; copy and verify inputs
+   before activation and never rely on mutable external paths.
+2. Coordinate durable activation, rollback and restart for the canonical
+   TDB2 selection and compatible optional formal artifacts. Preserve
+   canonical availability if a formal artifact cannot be activated.
+3. Add deterministic provisioning of selected corpus partitions, their
+   license files and a bounded revision-to-shard routing index if needed
+   by the deployed workload. No request-time draft download or full
+   TDB2 corpus import is required.
+4. Extend the database/Compose deployment contracts with private read-only
+   mounts, file ownership, backup/restore, offline activation, readiness
+   checks and staging resource limits. Rehearse on isolated storage.
+5. Measure the actual target environment and qualify memory, concurrent
+   canonical search, startup, storage and recovery there before release.
+
+The current native lookup is intentionally limited to explicitly selected
+local shards. Broader free-text inventory search and full transitive
+closure are outside the initial deployment requirement.
