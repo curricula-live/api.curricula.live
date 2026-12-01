@@ -67,3 +67,59 @@ Set `CURRICULA_RDF_PRODUCERS` to comma-separated `producer-id=https://example.or
 With the service stopped and the same producer registry configured, use `java -jar ... rdf-import <producer-id> <artifact-directory> <manifest-sha256> <source-commit>` or `java -jar ... rdf-rollback <producer-id>`. Selection remains independent per producer. Read requests open each active store in a fixed order and link owned graphs for the lifetime of the query. No copy of the RDF data or implicit identity agreement is required. The publication index exposes independent active versions. Existing slug URLs and searches default to Formal Sciences. Use canonical IRIs for other namespaces or a search across producers.
 
 Set `CURRICULA_RDF_EDUCATION_PRODUCERS` to the explicitly approved producer IDs that may supply educational RDF. The adapter reads only their asserted layers. Its vocabulary uses `https://curricula.live/ns/education#prerequisiteOf` (from prerequisite to dependent concept), `curriculumMapping` (concept to standard IRI) and `teachingNote` (literal with language). The result includes each statement's layer IRI and reports when no educational producer is active. The adapter does not infer an educational link from scientific, taxonomic or alignment edges. Its integration fixture is synthetic and isolated from all deployment data.
+
+## Reviewed formal knowledge contract (Iteration I)
+
+The canonical RDF package is unchanged. The optional supplemental
+[formal consumption contract](https://github.com/curricula-live/ontology-formal-sciences/blob/ee17d9acd4dd388506718597e4d46f88af7e4b3c/docs/formal-consumption-v1.md)
+is consumed by `FormalEvidenceCatalog` without authoring tools or a second
+database. Load it using the local trusted directory and all three pins
+(projection manifest digest, canonical manifest digest, corpus generation).
+It validates the compact projection and license hashes, checks declaration
+identity and statement fingerprints, and rejects incomplete reviewed
+alignment references. It does not own activation.
+
+The RC5 canonical fixture is the actual 1.1.0 package at producer commit
+`fabcb3662459f52c7f192c5790c7e7718a3f1ef8` with manifest
+`57269f00045e7840659ce529448da78bbe3fc6400df4de8053a9dbe9a7b26da2`.
+The actual reviewed evidence fixture at producer commit
+`ee17d9acd4dd388506718597e4d46f88af7e4b3c` has manifest
+`6975ef7d5a043841acf92ec1896dd15386b05fc959e38794506bdbae052430bb`
+and formal generation
+`b48fba25cd30777f713149938bfdd524fba614950e2dba89716a97203295ab90`.
+
+```sh
+bash scripts/fetch-formal-fixture.sh
+CURRICULA_RDF_FIXTURE_RC5=target/ontology-fixture-rc5 \
+CURRICULA_FORMAL_FIXTURE_RC5=target/formal-fixture-rc5 \
+./mvnw -B -ntp -Dtest=FormalEvidenceIntegrationTests test
+```
+
+The existing CI downloads the immutable artifacts and sets both variables
+explicitly. Tests import the actual canonical package, assert representative
+scientific relationships, inspect all 469 reviewed links and fingerprints,
+validate cross-foundation alternatives (not equivalence), preserve open
+conjecture admission, distinguish imported from unresolved dependency
+targets, and reject tampering and incompatible pins. A synthetic negative
+publication changes only version metadata; canonical reads continue across
+that incompatible selection, and rollback restores formal compatibility.
+
+### Java-facing methods
+
+- `publication()`: canonical/projection/generation identities and scope counts.
+- `evidence(store, conceptIri, offset, limit)`: reviewed alignments.
+- `declaration(store, revisionIri)`: exact native declaration metadata,
+  without unbounded dependency arrays.
+- `dependencies(store, revisionIri, offset, limit)`: original RDF predicate,
+  exact target, source reference state and projection membership.
+
+These methods are contract-level infrastructure, not public REST endpoints.
+Each lookup holds the canonical store read transaction while checking the
+selected digest. Existing canonical search/detail/relationship/provenance
+interfaces are unchanged. Page sizes are bounded (1–100); missing evidence
+does not mean the concept or declaration is absent from the full corpus.
+A failed formal projection open must not prevent canonical initialization.
+Explicit integration of optional runtime configuration and HTTP routing,
+full corpus retrieval, persistent formal storage, activation/rollback of
+the paired formal artifact and operational rehearsal belong to the remaining
+iterations. There is no public file import or administrative query interface.
