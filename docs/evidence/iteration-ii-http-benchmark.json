@@ -1,0 +1,428 @@
+{
+  "environment": {
+    "platform": "Linux-7.3.5-2-cachyos-x86_64-with-glibc2.44",
+    "logical_cpus": 8,
+    "java": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)",
+    "flags": [
+      "-Xms128m",
+      "-Xmx768m",
+      "-XX:ActiveProcessorCount=4"
+    ],
+    "cpu_model": "Intel(R) Core(TM) i7-9700F CPU @ 3.00GHz",
+    "memory_total_KiB": 16296592
+  },
+  "method": {
+    "samples_per_route_per_mode": 80,
+    "concurrent_workers": 8,
+    "warmup_per_route": 10,
+    "transport": "loopback HTTP, new connection per request, full response body",
+    "startup": "isolated pre-imported TDB2, health polling; OS cache not flushed",
+    "memory": "jcmd GC.run then GC.heap_info; Linux RSS/HWM; after first route requests and after workload",
+    "p95": "nearest rank"
+  },
+  "offline_import_ms": 7089.2,
+  "profiles": {
+    "canonical_only": {
+      "startup_ms_to_health": 6559.2,
+      "first_request": {
+        "canonical_search": {
+          "first_ms": 261.449,
+          "bytes": 1246
+        },
+        "canonical_detail": {
+          "first_ms": 7.157,
+          "bytes": 138
+        }
+      },
+      "warm_serial": {
+        "canonical_search": {
+          "n": 80,
+          "median_ms": 61.919,
+          "p95_ms": 70.893,
+          "median_bytes": 1246,
+          "max_bytes": 1246
+        },
+        "canonical_detail": {
+          "n": 80,
+          "median_ms": 7.372,
+          "p95_ms": 8.194,
+          "median_bytes": 138,
+          "max_bytes": 138
+        }
+      },
+      "concurrent_per_route": {
+        "canonical_search": {
+          "n": 80,
+          "median_ms": 18.513,
+          "p95_ms": 192.03,
+          "median_bytes": 1246,
+          "max_bytes": 1246
+        },
+        "canonical_detail": {
+          "n": 80,
+          "median_ms": 2.668,
+          "p95_ms": 4.624,
+          "median_bytes": 138,
+          "max_bytes": 138
+        }
+      },
+      "memory_after_first_requests": {
+        "heap_committed_KiB": 131072,
+        "heap_used_after_gc_KiB": 32646,
+        "VmHWM_KiB": 334564,
+        "VmRSS_KiB": 334564
+      },
+      "memory_after_workload": {
+        "heap_committed_KiB": 131072,
+        "heap_used_after_gc_KiB": 33071,
+        "VmHWM_KiB": 389424,
+        "VmRSS_KiB": 358220
+      },
+      "publication": {
+        "configured": false,
+        "loaded": false,
+        "canonicalAvailable": true,
+        "activeCanonicalManifestSha256": "57269f00045e7840659ce529448da78bbe3fc6400df4de8053a9dbe9a7b26da2",
+        "availability": "FORMAL_UNAVAILABLE",
+        "configurationState": "NOT_CONFIGURED",
+        "scope": "reviewed-evidence-only",
+        "publication": null,
+        "nativeLookup": {
+          "configured": false,
+          "loaded": false,
+          "selectedShards": 0,
+          "indexedDeclarations": 0,
+          "scope": "selected-local-shards-only"
+        }
+      }
+    },
+    "reviewed_only": {
+      "startup_ms_to_health": 7645.2,
+      "first_request": {
+        "canonical_search": {
+          "first_ms": 193.257,
+          "bytes": 1246
+        },
+        "canonical_detail": {
+          "first_ms": 5.936,
+          "bytes": 138
+        },
+        "formal_evidence": {
+          "first_ms": 14.27,
+          "bytes": 5301
+        },
+        "formal_declaration": {
+          "first_ms": 5.421,
+          "bytes": 1851
+        },
+        "formal_dependencies": {
+          "first_ms": 5.039,
+          "bytes": 7584
+        },
+        "formal_search": {
+          "first_ms": 6.997,
+          "bytes": 3806
+        }
+      },
+      "warm_serial": {
+        "canonical_search": {
+          "n": 80,
+          "median_ms": 57.688,
+          "p95_ms": 65.801,
+          "median_bytes": 1246,
+          "max_bytes": 1246
+        },
+        "canonical_detail": {
+          "n": 80,
+          "median_ms": 7.425,
+          "p95_ms": 8.273,
+          "median_bytes": 138,
+          "max_bytes": 138
+        },
+        "formal_evidence": {
+          "n": 80,
+          "median_ms": 7.209,
+          "p95_ms": 8.225,
+          "median_bytes": 5301,
+          "max_bytes": 5301
+        },
+        "formal_declaration": {
+          "n": 80,
+          "median_ms": 1.606,
+          "p95_ms": 5.368,
+          "median_bytes": 1851,
+          "max_bytes": 1851
+        },
+        "formal_dependencies": {
+          "n": 80,
+          "median_ms": 5.301,
+          "p95_ms": 6.043,
+          "median_bytes": 7584,
+          "max_bytes": 7584
+        },
+        "formal_search": {
+          "n": 80,
+          "median_ms": 5.8,
+          "p95_ms": 6.386,
+          "median_bytes": 3806,
+          "max_bytes": 3806
+        }
+      },
+      "concurrent_per_route": {
+        "canonical_search": {
+          "n": 80,
+          "median_ms": 16.451,
+          "p95_ms": 235.954,
+          "median_bytes": 1246,
+          "max_bytes": 1246
+        },
+        "canonical_detail": {
+          "n": 80,
+          "median_ms": 2.318,
+          "p95_ms": 3.746,
+          "median_bytes": 138,
+          "max_bytes": 138
+        },
+        "formal_evidence": {
+          "n": 80,
+          "median_ms": 2.709,
+          "p95_ms": 4.826,
+          "median_bytes": 5301,
+          "max_bytes": 5301
+        },
+        "formal_declaration": {
+          "n": 80,
+          "median_ms": 2.803,
+          "p95_ms": 4.958,
+          "median_bytes": 1851,
+          "max_bytes": 1851
+        },
+        "formal_dependencies": {
+          "n": 80,
+          "median_ms": 2.77,
+          "p95_ms": 5.275,
+          "median_bytes": 7584,
+          "max_bytes": 7584
+        },
+        "formal_search": {
+          "n": 80,
+          "median_ms": 2.724,
+          "p95_ms": 5.285,
+          "median_bytes": 3806,
+          "max_bytes": 3806
+        }
+      },
+      "memory_after_first_requests": {
+        "heap_committed_KiB": 131072,
+        "heap_used_after_gc_KiB": 41096,
+        "VmHWM_KiB": 347860,
+        "VmRSS_KiB": 347860
+      },
+      "memory_after_workload": {
+        "heap_committed_KiB": 143360,
+        "heap_used_after_gc_KiB": 41076,
+        "VmHWM_KiB": 436964,
+        "VmRSS_KiB": 436964
+      },
+      "publication": {
+        "configured": true,
+        "loaded": true,
+        "canonicalAvailable": true,
+        "activeCanonicalManifestSha256": "57269f00045e7840659ce529448da78bbe3fc6400df4de8053a9dbe9a7b26da2",
+        "availability": "AVAILABLE",
+        "configurationState": "LOADED",
+        "scope": "reviewed-evidence-only",
+        "publication": {
+          "canonicalManifestSha256": "57269f00045e7840659ce529448da78bbe3fc6400df4de8053a9dbe9a7b26da2",
+          "corpusGeneration": "b48fba25cd30777f713149938bfdd524fba614950e2dba89716a97203295ab90",
+          "projectionManifestSha256": "6975ef7d5a043841acf92ec1896dd15386b05fc959e38794506bdbae052430bb",
+          "corpusDeclarations": 918654,
+          "projectedDeclarations": 395,
+          "reviewedAlignments": 469,
+          "reviewedConcepts": 353
+        },
+        "nativeLookup": {
+          "configured": false,
+          "loaded": false,
+          "selectedShards": 0,
+          "indexedDeclarations": 0,
+          "scope": "selected-local-shards-only"
+        }
+      }
+    },
+    "reviewed_and_native": {
+      "startup_ms_to_health": 6714.1,
+      "first_request": {
+        "canonical_search": {
+          "first_ms": 130.542,
+          "bytes": 1246
+        },
+        "canonical_detail": {
+          "first_ms": 5.994,
+          "bytes": 138
+        },
+        "formal_evidence": {
+          "first_ms": 17.908,
+          "bytes": 5301
+        },
+        "formal_declaration": {
+          "first_ms": 6.246,
+          "bytes": 1851
+        },
+        "formal_dependencies": {
+          "first_ms": 6.084,
+          "bytes": 7584
+        },
+        "formal_search": {
+          "first_ms": 8.194,
+          "bytes": 3806
+        },
+        "native_declaration": {
+          "first_ms": 5.819,
+          "bytes": 1374
+        }
+      },
+      "warm_serial": {
+        "canonical_search": {
+          "n": 80,
+          "median_ms": 60.017,
+          "p95_ms": 67.91,
+          "median_bytes": 1246,
+          "max_bytes": 1246
+        },
+        "canonical_detail": {
+          "n": 80,
+          "median_ms": 7.258,
+          "p95_ms": 7.911,
+          "median_bytes": 138,
+          "max_bytes": 138
+        },
+        "formal_evidence": {
+          "n": 80,
+          "median_ms": 7.166,
+          "p95_ms": 8.027,
+          "median_bytes": 5301,
+          "max_bytes": 5301
+        },
+        "formal_declaration": {
+          "n": 80,
+          "median_ms": 1.607,
+          "p95_ms": 6.733,
+          "median_bytes": 1851,
+          "max_bytes": 1851
+        },
+        "formal_dependencies": {
+          "n": 80,
+          "median_ms": 1.612,
+          "p95_ms": 2.332,
+          "median_bytes": 7584,
+          "max_bytes": 7584
+        },
+        "formal_search": {
+          "n": 80,
+          "median_ms": 5.088,
+          "p95_ms": 5.755,
+          "median_bytes": 3806,
+          "max_bytes": 3806
+        },
+        "native_declaration": {
+          "n": 80,
+          "median_ms": 4.751,
+          "p95_ms": 5.335,
+          "median_bytes": 1374,
+          "max_bytes": 1374
+        }
+      },
+      "concurrent_per_route": {
+        "canonical_search": {
+          "n": 80,
+          "median_ms": 16.544,
+          "p95_ms": 279.467,
+          "median_bytes": 1246,
+          "max_bytes": 1246
+        },
+        "canonical_detail": {
+          "n": 80,
+          "median_ms": 2.496,
+          "p95_ms": 4.247,
+          "median_bytes": 138,
+          "max_bytes": 138
+        },
+        "formal_evidence": {
+          "n": 80,
+          "median_ms": 2.785,
+          "p95_ms": 4.895,
+          "median_bytes": 5301,
+          "max_bytes": 5301
+        },
+        "formal_declaration": {
+          "n": 80,
+          "median_ms": 2.743,
+          "p95_ms": 5.345,
+          "median_bytes": 1851,
+          "max_bytes": 1851
+        },
+        "formal_dependencies": {
+          "n": 80,
+          "median_ms": 2.528,
+          "p95_ms": 4.353,
+          "median_bytes": 7584,
+          "max_bytes": 7584
+        },
+        "formal_search": {
+          "n": 80,
+          "median_ms": 2.649,
+          "p95_ms": 4.498,
+          "median_bytes": 3806,
+          "max_bytes": 3806
+        },
+        "native_declaration": {
+          "n": 80,
+          "median_ms": 2.349,
+          "p95_ms": 3.841,
+          "median_bytes": 1374,
+          "max_bytes": 1374
+        }
+      },
+      "memory_after_first_requests": {
+        "heap_committed_KiB": 131072,
+        "heap_used_after_gc_KiB": 41368,
+        "VmHWM_KiB": 344964,
+        "VmRSS_KiB": 344964
+      },
+      "memory_after_workload": {
+        "heap_committed_KiB": 143360,
+        "heap_used_after_gc_KiB": 41348,
+        "VmHWM_KiB": 385548,
+        "VmRSS_KiB": 372156
+      },
+      "publication": {
+        "configured": true,
+        "loaded": true,
+        "canonicalAvailable": true,
+        "activeCanonicalManifestSha256": "57269f00045e7840659ce529448da78bbe3fc6400df4de8053a9dbe9a7b26da2",
+        "availability": "AVAILABLE",
+        "configurationState": "LOADED",
+        "scope": "reviewed-evidence-only",
+        "publication": {
+          "canonicalManifestSha256": "57269f00045e7840659ce529448da78bbe3fc6400df4de8053a9dbe9a7b26da2",
+          "corpusGeneration": "b48fba25cd30777f713149938bfdd524fba614950e2dba89716a97203295ab90",
+          "projectionManifestSha256": "6975ef7d5a043841acf92ec1896dd15386b05fc959e38794506bdbae052430bb",
+          "corpusDeclarations": 918654,
+          "projectedDeclarations": 395,
+          "reviewedAlignments": 469,
+          "reviewedConcepts": 353
+        },
+        "nativeLookup": {
+          "configured": true,
+          "loaded": true,
+          "selectedShards": 1,
+          "indexedDeclarations": 65,
+          "scope": "selected-local-shards-only"
+        }
+      }
+    }
+  },
+  "implementation_commit": "8848b12437e68546c3071fc3a07dcb3eb0bcb6eb",
+  "producer_fixture_commit": "54065cb4d124a52ba0ce6707dff2c526e7cb4727"
+}

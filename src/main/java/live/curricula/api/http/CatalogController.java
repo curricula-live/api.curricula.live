@@ -2,6 +2,7 @@ package live.curricula.api.http;
 
 import java.util.List;
 import live.curricula.api.catalog.ConceptSummary;
+import live.curricula.api.catalog.JenaKnowledgeCatalog;
 import live.curricula.api.catalog.KnowledgeCatalog;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,17 +17,26 @@ import org.springframework.web.server.ResponseStatusException;
 public class CatalogController {
     private final KnowledgeCatalog catalog;
 
-    public CatalogController(KnowledgeCatalog catalog) { this.catalog = catalog; }
+    private final live.curricula.api.rdf.FormalKnowledgeService formal;
+    public CatalogController(KnowledgeCatalog catalog, live.curricula.api.rdf.FormalKnowledgeService formal) {
+        this.catalog = catalog; this.formal=formal;
+    }
 
     @GetMapping("/status")
     public Status status() {
-        return new Status("curricula-api", "bootstrap", catalog.available());
+        var formalStatus=formal.status();
+        boolean available=catalog.available();
+        return new Status("curricula-api", available ? "rdf-active" : "bootstrap", available,
+                formalStatus.canonicalAvailable(),formalStatus.availability());
     }
 
     @GetMapping("/concepts")
-    public List<ConceptSummary> concepts(@RequestParam(defaultValue = "25") int limit) {
+    public List<ConceptSummary> concepts(@RequestParam(defaultValue = "25") int limit,
+                                         @RequestParam(defaultValue = "0") int offset,
+                                         @RequestParam(required = false) String domain) {
         checkLimit(limit);
-        return catalog.list(limit);
+        if (offset < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "offset cannot be negative");
+        return ((JenaKnowledgeCatalog)catalog).browse(domain, offset, limit);
     }
 
     @GetMapping("/concepts/{slug}")
@@ -37,12 +47,13 @@ public class CatalogController {
 
     @GetMapping("/search")
     public SearchResults search(@RequestParam(required = false) String q,
-                                @RequestParam(defaultValue = "25") int limit) {
+                                @RequestParam(defaultValue = "25") int limit,
+                                @RequestParam(required = false) String producer) {
         if (q == null || q.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Query must not be blank");
         }
         checkLimit(limit);
-        return new SearchResults(q.trim(), catalog.search(q.trim(), limit));
+        return new SearchResults(q.trim(), ((JenaKnowledgeCatalog) catalog).search(q.trim(), limit, producer));
     }
 
     private static void checkLimit(int limit) {
@@ -51,6 +62,7 @@ public class CatalogController {
         }
     }
 
-    public record Status(String service, String stage, boolean knowledgeAvailable) {}
+    public record Status(String service, String stage, boolean knowledgeAvailable, boolean formalSciencesAvailable,
+            live.curricula.api.rdf.FormalEvidenceCatalog.Availability formalEvidenceAvailability) {}
     public record SearchResults(String query, List<ConceptSummary> concepts) {}
 }
