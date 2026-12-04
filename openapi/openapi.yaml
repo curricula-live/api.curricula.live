@@ -50,9 +50,21 @@ paths:
       parameters:
         - { name: slug, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Canonical IRI and recorded SKOS definitions with language tags }
+        '200': { description: Canonical IRI and recorded SKOS definitions, aliases, and labeled subject schemes }
         '404': { description: Unknown canonical concept }
         '503': { description: RDF release unavailable }
+  /api/v1/concepts/by-iri/documentation:
+    get:
+      operationId: conceptDocumentationByIri
+      parameters:
+        - name: iri
+          in: query
+          required: true
+          schema: { type: string, format: uri }
+      responses:
+        '200': { description: Canonical IRI and recorded SKOS definitions, aliases, and labeled subject schemes }
+        '404': { description: Canonical concept not found }
+        '503': { description: Knowledge dataset unavailable }
   /api/v1/scholarly/sources:
     get:
       operationId: browseRdfCitationSources

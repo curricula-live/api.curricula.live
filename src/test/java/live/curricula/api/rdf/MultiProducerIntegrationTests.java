@@ -59,6 +59,13 @@ class MultiProducerIntegrationTests {
         var catalog = new JenaKnowledgeCatalog(store, REGISTRY);
         assertEquals(first, catalog.findBySlug("shared").orElseThrow().iri());
         assertEquals(secondLabel, catalog.findByIri(second).orElseThrow().label());
+        var article = catalog.documentation(second).orElseThrow();
+        assertEquals(second, article.iri());
+        assertEquals(List.of(new JenaKnowledgeCatalog.Definition("Test definition", "en")), article.definitions());
+        assertEquals(List.of(new JenaKnowledgeCatalog.Definition("Test alias", "en")), article.aliases());
+        assertEquals(List.of(new JenaKnowledgeCatalog.Subject(SECOND.schemeIri("test"), "Test subject")),
+                article.subjects());
+        assertTrue(catalog.documentation(first).orElseThrow().aliases().isEmpty());
         var citations = new RdfCitationCatalog(store, REGISTRY);
         var secondPublication = store.status(SECOND.id());
         var listed = citations.sources(SECOND.id(), 0, 10, secondPublication.manifestSha256());
@@ -105,6 +112,11 @@ class MultiProducerIntegrationTests {
                 subject + " " + iri(SKOS + "prefLabel") + " \"" + label + "\"@en"));
         if (edge) {
             String target = iri(FIRST.conceptIri("shared"));
+            String scheme = iri(producer.schemeIri("test"));
+            triples.add(subject + " " + iri(SKOS + "definition") + " \"Test definition\"@en");
+            triples.add(subject + " " + iri(SKOS + "altLabel") + " \"Test alias\"@en");
+            triples.add(subject + " " + iri(SKOS + "inScheme") + " " + scheme);
+            triples.add(scheme + " " + iri(SKOS + "prefLabel") + " \"Test subject\"@en");
             triples.add(subject + " " + iri(EDGE) + " " + target);
             triples.add(subject + " " + iri(RdfEducationCatalog.VOCAB + "prerequisiteOf") + " " + target);
             triples.add(target + " " + iri(RdfEducationCatalog.VOCAB + "curriculumMapping") + " <https://example.test/test-standard>");

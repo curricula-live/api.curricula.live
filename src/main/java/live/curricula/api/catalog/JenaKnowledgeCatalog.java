@@ -231,25 +231,45 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
     }
 
     public record Definition(String text, String language) { }
-    public record Documentation(String iri, List<Definition> definitions) { }
+    public record Subject(String iri, String label) { }
+    public record Documentation(String iri, List<Definition> definitions, List<Definition> aliases,
+                                List<Subject> subjects) { }
 
     public Optional<Documentation> documentation(String iri) {
         if (ontologies.ownerOf(iri).isEmpty()) return Optional.empty();
         return store.read(dataset -> ontologies.concept(dataset, iri).map(concept -> {
-            var definitions = new TreeSet<>(Comparator.comparing(Definition::language).thenComparing(Definition::text));
-            var terms = concept.listProperties(SKOS.definition);
+            var subjects = new java.util.TreeMap<String, Subject>();
+            var schemes = concept.listProperties(SKOS.inScheme);
             try {
-                while (terms.hasNext()) {
-                    if (terms.next().getObject() instanceof Literal literal) {
-                        definitions.add(new Definition(literal.getString(), literal.getLanguage()));
-                        if (definitions.size() > 20) definitions.pollLast();
+                while (schemes.hasNext()) {
+                    if (schemes.next().getObject() instanceof Resource scheme && scheme.isURIResource()) {
+                        RdfOntologyRegistry.preferredLabel(scheme).ifPresent(label ->
+                                subjects.put(scheme.getURI(), new Subject(scheme.getURI(), label)));
+                        if (subjects.size() > 20) subjects.pollLastEntry();
                     }
                 }
             } finally {
-                terms.close();
+                schemes.close();
             }
-            return new Documentation(iri, List.copyOf(definitions));
+            return new Documentation(iri, documentationTerms(concept, SKOS.definition),
+                    documentationTerms(concept, SKOS.altLabel), List.copyOf(subjects.values()));
         }));
+    }
+
+    private static List<Definition> documentationTerms(Resource concept, org.apache.jena.rdf.model.Property property) {
+        var values = new TreeSet<>(Comparator.comparing(Definition::language).thenComparing(Definition::text));
+        var terms = concept.listProperties(property);
+        try {
+            while (terms.hasNext()) {
+                if (terms.next().getObject() instanceof Literal literal) {
+                    values.add(new Definition(literal.getString(), literal.getLanguage()));
+                    if (values.size() > 20) values.pollLast();
+                }
+            }
+        } finally {
+            terms.close();
+        }
+        return List.copyOf(values);
     }
 
     @Override public Optional<ConceptSummary> findBySlug(String slug) {

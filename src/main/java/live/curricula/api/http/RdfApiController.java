@@ -42,7 +42,13 @@ public final class RdfApiController {
 
     @GetMapping("/concepts/{slug}/documentation")
     public JenaKnowledgeCatalog.Documentation documentation(@PathVariable String slug) {
-        return catalog.documentation(iri(slug)).orElseThrow(NoSuchElementException::new);
+        return documentationByIri(iri(slug));
+    }
+
+    @GetMapping("/concepts/by-iri/documentation")
+    public JenaKnowledgeCatalog.Documentation documentationByIri(@RequestParam String iri) {
+        RdfOntologyRegistry.requireAbsoluteIri(iri);
+        return catalog.documentation(iri).orElseThrow(NoSuchElementException::new);
     }
 
     // Query records supply identical defaults and validation regardless of concept addressing.
