@@ -35,6 +35,10 @@ class JenaKnowledgeCatalogSearchTests {
                         .addProperty(DCTerms.identifier, asserted.createResource("https://example.org/needle"));
                 concept(asserted, "d", "needle", "en");
                 concept(asserted, "inmultire-polinoame", "Înmulțire polinoame", "en");
+                concept(asserted, "binary-search", "Binary search", "en");
+                concept(asserted, "binary-number", "Binary number representation", "en");
+                concept(asserted, "array", "Array (data structure)", "en");
+                concept(asserted, "json", "JSON", "en").addProperty(SKOS.definition, "A format supporting arrays");
                 concept(asserted, "foreign", "Foreign", "fr").addProperty(SKOS.altLabel, "needle");
                 asserted.createResource(BASE + "concept/no-type")
                         .addProperty(SKOS.altLabel, "needle").addProperty(SKOS.prefLabel, "Ignored");
@@ -62,6 +66,11 @@ class JenaKnowledgeCatalogSearchTests {
             assertEquals(List.of("inmultire-polinoame"),
                     catalog.search("inmultire_polinoame", 25).stream().map(ConceptSummary::slug).toList());
             assertEquals(List.of(), catalog.search("needle\" } UNION {", 25));
+            assertEquals("binary-number", catalog.search("binary numbers", 25).getFirst().slug());
+            assertEquals("array", catalog.search("arrays", 25).getFirst().slug());
+            var typo = catalog.searchPage("binry serch", 25, null);
+            assertEquals(List.of(), typo.concepts());
+            assertEquals("Binary search", typo.suggestion());
         } finally {
             dataset.close();
         }
