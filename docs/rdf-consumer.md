@@ -435,3 +435,73 @@ previous receipt before selecting it. The knowledge-rollback command also
 requires the intended previous receipt as a pin, checked under the store lock.
 The offline knowledge-status command includes the actual loaded formal status. Run the operator commands only when
 the owning API process is stopped; do not expose them over HTTP.
+
+## Pass 6 scientific article authorization
+
+The public article projection is **default deny**. Canonical RDF contains
+`editorial-candidate` records only; a value of `published-reviewed` inside
+RDF is not authority. The API reads concept identity, manifest, RDF
+payload, source and derivation witnesses under the same selected read
+transaction. It emits `published-reviewed` only after external approval
+matches the exact candidate (including the original review state).
+
+S001's independently reviewed proposal (owner-authorization-request.json,
+SHA-256 `54d5f0956af6225d7ee7bcfe6db01450669883f0b591fc1f1d063ceba47d81a0`)
+identified 70 proposed acceptances, 64 corrections and five pre-existing
+holds. The application carries only the release-specific eligible
+identity/hash roster, **not approvals**; Pass 6 records outside that roster
+remain withheld even if an authorization accidentally lists them. A
+subsequent change to that roster requires a separately reviewed consumer
+change and requalification. No owner authorization exists in this
+repository or in the S001 proposal.
+
+### Final owner authorization file (J004 consumer contract)
+
+D001 supplies a read-only, independently owner-authorized JSON file and
+its trusted SHA-256 pin. The file is deliberately distinct from the
+S001 proposal, the RDF editorial ledger and all renderer fixtures.
+
+Required root fields:
+- `manifestSha256`: exact active canonical manifest.
+- `proposalOnly`: boolean false.
+- `authorizationState`: string `authorized`.
+- `authorizations`: array of unique exact entry decisions.
+
+Each approved row must contain:
+- `entryIri` (optional redundant `id` must match), `conceptIri`,
+  `manifestSha256`, `entryContentSha256`: copied exactly from the
+  S001 requested decision and independently verified against canonical RDF.
+- `proposedDecision`: `accepted`.
+- `decision`: `approved`, only after explicit owner authorization.
+- `approverIdentity`: recorded nonempty identity of the authorized approver.
+
+A proposal envelope, fixture/synthetic markers, duplicate entry IDs, stale
+manifest or content, incorrect identity, missing approver, absent file or
+digest mismatch never grants publication. A non-approved row or a row
+marked with a revision hold does not publish. If supplied, `revisionHold`
+must be a JSON boolean and must be false for publication. The exact-byte SHA-256
+is supplied through the operator's trusted configuration, not read from
+the authorization file itself. No approval file is generated here.
+
+Runtime inputs:
+```sh
+CURRICULA_ARTICLE_AUTHORIZATION_FILE=/approved/read-only/authorization.json
+CURRICULA_ARTICLE_AUTHORIZATION_SHA256=<owner-authorized-file-sha256>
+CURRICULA_RDF_EDUCATION_PRODUCERS=formal-sciences
+```
+
+Omit both authorization inputs until the owner actually authorizes exact
+records. The application continues serving canonical definitions, scoped
+cross-references, curriculum evidence, graph and formal evidence. Invalid
+authorization logs a warning and withholds articles; it does not activate
+or roll back the ontology. Updating or revoking the file requires a
+controlled API restart with the new trusted digest (or removal of both
+inputs). Never pass renderer fixtures or the S001 proposal as this file.
+
+The documentation response includes `contextualReferences`: sourced
+directional scientific article cross-references and explicitly recommended
+learning context from the canonical provenance graph. These are not
+asserted/inferred scientific edges or formal prerequisites. The API caps
+references at 40 per concept. Curriculum placement data remains on the
+existing education endpoint; learning resources retain their independent
+release and approval gates.

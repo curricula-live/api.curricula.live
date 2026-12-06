@@ -50,7 +50,7 @@ paths:
       parameters:
         - { name: slug, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Canonical IRI and recorded SKOS definitions, aliases, and labeled subject schemes }
+        '200': { description: Canonical IRI, recorded SKOS terms and subject schemes, active manifest digest, and any externally authorized scientific article, review summary, and sourced contextual references }
         '404': { description: Unknown canonical concept }
         '503': { description: RDF release unavailable }
   /api/v1/concepts/by-iri/documentation:
@@ -62,7 +62,7 @@ paths:
           required: true
           schema: { type: string, format: uri }
       responses:
-        '200': { description: Canonical IRI and recorded SKOS definitions, aliases, and labeled subject schemes }
+        '200': { description: Canonical IRI, recorded SKOS terms and subject schemes, active manifest digest, and any externally authorized scientific article, review summary, and sourced contextual references }
         '404': { description: Canonical concept not found }
         '503': { description: Knowledge dataset unavailable }
   /api/v1/scholarly/sources:

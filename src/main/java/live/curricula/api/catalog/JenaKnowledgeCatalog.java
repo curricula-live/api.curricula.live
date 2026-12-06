@@ -1,5 +1,6 @@
 package live.curricula.api.catalog;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -41,14 +42,21 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
             .thenComparing(Ranked::concept, SEARCH_ORDER);
     private final RdfQueryStore store;
     private final RdfOntologyRegistry ontologies;
+    private final ScientificArticleAuthorizations articleAuthorizations;
 
     public JenaKnowledgeCatalog(RdfQueryStore store) {
         this(store, RdfOntologyRegistry.DEFAULT);
     }
 
     public JenaKnowledgeCatalog(RdfQueryStore store, RdfOntologyRegistry ontologies) {
+        this(store, ontologies, ScientificArticleAuthorizations.none());
+    }
+
+    public JenaKnowledgeCatalog(RdfQueryStore store, RdfOntologyRegistry ontologies,
+                                ScientificArticleAuthorizations articleAuthorizations) {
         this.store = store;
         this.ontologies = ontologies;
+        this.articleAuthorizations = articleAuthorizations;
     }
 
     public static String slugFromIri(String iri) {
@@ -232,12 +240,19 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
 
     public record Definition(String text, String language) { }
     public record Subject(String iri, String label) { }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Documentation(String iri, List<Definition> definitions, List<Definition> aliases,
-                                List<Subject> subjects) { }
+                                List<Subject> subjects, String manifestSha256,
+                                ScientificArticleProjection.Article scientificArticle,
+                                ScientificArticleProjection.Review scientificArticleReview,
+                                List<ArticleContextReferences.Reference> contextualReferences) { }
 
     public Optional<Documentation> documentation(String iri) {
-        if (ontologies.ownerOf(iri).isEmpty()) return Optional.empty();
+        var producer = ontologies.ownerOf(iri).orElse(null);
+        if (producer == null) return Optional.empty();
         return store.read(dataset -> ontologies.concept(dataset, iri).map(concept -> {
+            // The producer's read lock is held for the lifetime of this dataset view.
+            String manifest = store.status(producer.id()).manifestSha256();
             var subjects = new java.util.TreeMap<String, Subject>();
             var schemes = concept.listProperties(SKOS.inScheme);
             try {
@@ -251,8 +266,11 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
             } finally {
                 schemes.close();
             }
+            var article = ScientificArticleProjection.read(dataset, producer, iri, manifest, articleAuthorizations);
             return new Documentation(iri, documentationTerms(concept, SKOS.definition),
-                    documentationTerms(concept, SKOS.altLabel), List.copyOf(subjects.values()));
+                    documentationTerms(concept, SKOS.altLabel), List.copyOf(subjects.values()),
+                    manifest, article.article(), article.review(),
+                    ArticleContextReferences.read(dataset, ontologies, producer, iri));
         }));
     }
 
