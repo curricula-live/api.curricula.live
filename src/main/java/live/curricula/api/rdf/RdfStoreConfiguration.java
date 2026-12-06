@@ -3,6 +3,7 @@ package live.curricula.api.rdf;
 import java.io.IOException;
 import java.nio.file.Path;
 import live.curricula.api.catalog.JenaKnowledgeCatalog;
+import live.curricula.api.catalog.ScientificArticleAuthorizations;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -38,7 +39,9 @@ public class RdfStoreConfiguration {
     }
 
     @Bean
-    JenaKnowledgeCatalog knowledgeCatalog(RdfQueryStore store, RdfOntologyRegistry registry) {
-        return new JenaKnowledgeCatalog(store, registry);
+    JenaKnowledgeCatalog knowledgeCatalog(RdfQueryStore store, RdfOntologyRegistry registry, Environment environment) {
+        return new JenaKnowledgeCatalog(store, registry, ScientificArticleAuthorizations.load(
+                environment.getProperty("CURRICULA_ARTICLE_AUTHORIZATION_FILE"),
+                environment.getProperty("CURRICULA_ARTICLE_AUTHORIZATION_SHA256")));
     }
 }

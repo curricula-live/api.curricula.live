@@ -42,14 +42,21 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
             .thenComparing(Ranked::concept, SEARCH_ORDER);
     private final RdfQueryStore store;
     private final RdfOntologyRegistry ontologies;
+    private final ScientificArticleAuthorizations articleAuthorizations;
 
     public JenaKnowledgeCatalog(RdfQueryStore store) {
         this(store, RdfOntologyRegistry.DEFAULT);
     }
 
     public JenaKnowledgeCatalog(RdfQueryStore store, RdfOntologyRegistry ontologies) {
+        this(store, ontologies, ScientificArticleAuthorizations.none());
+    }
+
+    public JenaKnowledgeCatalog(RdfQueryStore store, RdfOntologyRegistry ontologies,
+                                ScientificArticleAuthorizations articleAuthorizations) {
         this.store = store;
         this.ontologies = ontologies;
+        this.articleAuthorizations = articleAuthorizations;
     }
 
     public static String slugFromIri(String iri) {
@@ -237,7 +244,8 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
     public record Documentation(String iri, List<Definition> definitions, List<Definition> aliases,
                                 List<Subject> subjects, String manifestSha256,
                                 ScientificArticleProjection.Article scientificArticle,
-                                ScientificArticleProjection.Review scientificArticleReview) { }
+                                ScientificArticleProjection.Review scientificArticleReview,
+                                List<ArticleContextReferences.Reference> contextualReferences) { }
 
     public Optional<Documentation> documentation(String iri) {
         var producer = ontologies.ownerOf(iri).orElse(null);
@@ -258,10 +266,11 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
             } finally {
                 schemes.close();
             }
-            var article = ScientificArticleProjection.read(dataset, producer, iri, manifest);
+            var article = ScientificArticleProjection.read(dataset, producer, iri, manifest, articleAuthorizations);
             return new Documentation(iri, documentationTerms(concept, SKOS.definition),
                     documentationTerms(concept, SKOS.altLabel), List.copyOf(subjects.values()),
-                    manifest, article.article(), article.review());
+                    manifest, article.article(), article.review(),
+                    ArticleContextReferences.read(dataset, ontologies, producer, iri));
         }));
     }
 

@@ -52,7 +52,7 @@ final class ScientificArticleProjection {
                          boolean truncated) {}
     record Result(Article article, Review review) {}
 
-    static Result read(Dataset dataset, Producer producer, String conceptIri, String manifest) {
+    static Result read(Dataset dataset, Producer producer, String conceptIri, String manifest, ScientificArticleAuthorizations authorizations) {
         if (!https(conceptIri) || manifest == null || !DIGEST.matcher(manifest).matches()) {
             return new Result(null, null);
         }
@@ -83,21 +83,22 @@ final class ScientificArticleProjection {
                     continue;
                 }
 
-                // The selected, digest-verified RDF is the authority for record review.
-                String state = text(entry, "reviewState");
-                if (!REVIEWED.equals(state)) {
-                    String reported = "editorial-candidate".equals(state) ? state : "unrecognized-or-missing";
-                    withheld.merge(reported, 1, Integer::sum);
-                    continue;
-                }
                 if (!valid(entry, record, concept, relation, provenance, asserted)) {
                     invalid++;
+                    continue;
+                }
+                // RDF carries the immutable candidate; only external operator-pinned approval authorizes it.
+                String state = text(entry, "reviewState");
+                if (!"editorial-candidate".equals(state) || !authorizations.permits(manifest, conceptIri, record.getURI(), entry)) {
+                    String reported = "editorial-candidate".equals(state) ? "awaiting-authorized-approval" : "unrecognized-or-missing";
+                    withheld.merge(reported, 1, Integer::sum);
                     continue;
                 }
                 var projected = JSON.createObjectNode();
                 for (String field : FIELDS) {
                     if (entry.hasNonNull(field)) projected.set(field, entry.get(field));
                 }
+                projected.put("reviewState", REVIEWED);
                 entries.put(record.getURI(), projected);
                 if (entries.size() > 40) {
                     entries.pollLastEntry();

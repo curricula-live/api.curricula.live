@@ -3,6 +3,7 @@ package live.curricula.api.catalog;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Map;
+import tools.jackson.databind.json.JsonMapper;
 import live.curricula.api.rdf.RdfOntologyRegistry;
 import org.apache.jena.datatypes.TypeMapper;
 import org.apache.jena.query.Dataset;
@@ -25,12 +26,12 @@ class ScientificArticleProjectionTests {
     @Test
     void bindsReviewedRecordsToTheirConceptAndSelectedPublication() {
         try (var fixture = new Fixture()) {
-            fixture.record("approved", "published-reviewed", "");
+            fixture.record("approved", "editorial-candidate", "");
             fixture.record("candidate", "editorial-candidate", "");
-            fixture.record("wrong-release", "published-reviewed", ", \"manifestSha256\": \"" + "b".repeat(64) + "\"");
-            fixture.record("wrong-owner", "published-reviewed", "")
+            fixture.record("wrong-release", "editorial-candidate", ", \"manifestSha256\": \"" + "b".repeat(64) + "\"");
+            fixture.record("wrong-owner", "editorial-candidate", "")
                     .removeAll(DCTerms.subject).addProperty(DCTerms.subject, fixture.model.getResource(BASE + "concept/other"));
-            fixture.record("wrong-source", "published-reviewed", "")
+            fixture.record("wrong-source", "editorial-candidate", "")
                     .removeAll(DCTerms.source).addProperty(DCTerms.source, fixture.model.getResource("https://example.test/other"));
 
             var result = fixture.read();
@@ -38,7 +39,7 @@ class ScientificArticleProjectionTests {
             assertEquals(DIGEST, result.article().manifestSha256());
             assertEquals(BASE + "article/approved", result.article().entries().getFirst().get("id").asText());
             assertEquals(1, result.review().projected());
-            assertEquals(Map.of("editorial-candidate", 1), result.review().withheldByReviewState());
+            assertEquals(Map.of("awaiting-authorized-approval", 1), result.review().withheldByReviewState());
             assertEquals(3, result.review().invalid());
         }
     }
@@ -48,14 +49,14 @@ class ScientificArticleProjectionTests {
         try (var fixture = new Fixture()) {
             Resource rule = fixture.model.getResource(BASE + "rule/fixture").addProperty(DCTerms.description, "Example rule");
             Resource witness = fixture.model.getResource(BASE + "witness/fixture");
-            var candidate = fixture.record("checked", "published-reviewed", """
+            var candidate = fixture.record("checked", "editorial-candidate", """
                     , "expression": {"op":"ge","args":[{"op":"symbol","value":"n"},{"op":"number","value":"0"}]},
                       "derivation": {"status":"checked","ruleIri":"%s","ruleLabel":"Example rule",
                         "premises":[{"assertionIri":"%s","text":"Recorded witness"}]}
                     """.formatted(rule.getURI(), witness.getURI()), "proposition", "conditional");
             candidate.addProperty(fixture.model.getProperty(PROV + "wasGeneratedBy"), rule)
                     .addProperty(fixture.model.getProperty(PROV + "wasDerivedFrom"), witness);
-            fixture.record("invalid-notation", "published-reviewed",
+            fixture.record("invalid-notation", "editorial-candidate",
                     ", \"expression\": {\"op\":\"symbol\", \"value\":\"<script>\"}");
 
             assertNull(fixture.read().article());
@@ -66,6 +67,18 @@ class ScientificArticleProjectionTests {
             assertEquals(1, result.review().invalid());
             rule.removeAll(DCTerms.description);
             assertNull(fixture.read().article());
+        }
+    }
+
+    @Test
+    void rdfStateCannotAuthorizeItselfAndAbsentLedgerWithholdsAll() {
+        try (var fixture = new Fixture()) {
+            fixture.record("self-approved", "published-reviewed", "");
+            fixture.record("approved", "editorial-candidate", "");
+            assertNull(fixture.read(ScientificArticleAuthorizations.none()).article());
+            var result = fixture.read();
+            assertEquals(1, result.article().entries().size());
+            assertEquals("published-reviewed", result.article().entries().getFirst().get("reviewState").asText());
         }
     }
 
@@ -97,7 +110,26 @@ class ScientificArticleProjectionTests {
         }
 
         ScientificArticleProjection.Result read() {
-            return dataset.calculateRead(() -> ScientificArticleProjection.read(dataset, PRODUCER, CONCEPT, DIGEST));
+            // Generated in-memory only, never persisted or supplied to the production runtime.
+            var mapper = JsonMapper.builder().build();
+            var root = mapper.createObjectNode().put("manifestSha256", DIGEST)
+                    .put("authorizationState", "authorized").put("proposalOnly", false);
+            var records = root.putArray("authorizations");
+            var payload = model.getProperty(BASE + "vocab/scientificArticleEntry");
+            model.listStatements(null, payload, (org.apache.jena.rdf.model.RDFNode) null).forEachRemaining(statement -> {
+                var entry = mapper.readTree(statement.getString());
+                String id = entry.path("id").asText();
+                if (id.endsWith("/candidate") || id.endsWith("/self-approved")) return;
+                records.addObject().put("entryIri", id).put("conceptIri", CONCEPT).put("manifestSha256", DIGEST)
+                        .put("entryContentSha256", ScientificArticleAuthorizations.contentHash(entry))
+                        .put("decision", "approved").put("proposedDecision", "accepted").put("approverIdentity", "unit-test");
+            });
+            byte[] bytes = mapper.writeValueAsBytes(root);
+            return read(ScientificArticleAuthorizations.parse(bytes, ScientificArticleAuthorizations.sha256(bytes)));
+        }
+
+        ScientificArticleProjection.Result read(ScientificArticleAuthorizations authorizations) {
+            return dataset.calculateRead(() -> ScientificArticleProjection.read(dataset, PRODUCER, CONCEPT, DIGEST, authorizations));
         }
 
         @Override public void close() { dataset.close(); }

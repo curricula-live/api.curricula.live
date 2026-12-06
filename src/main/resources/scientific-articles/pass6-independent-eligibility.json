@@ -1,0 +1,356 @@
+{
+  "sourceProposalSha256": "54d5f0956af6225d7ee7bcfe6db01450669883f0b591fc1f1d063ceba47d81a0",
+  "manifestSha256": "e5b133d4f6ab984725599aac21a866b4017ba62e4d3195acdd23b73351b9c401",
+  "entries": [
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/algorithm-merge-sequence/bounded-variant",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/algorithm-merge-sequence",
+      "entryContentSha256": "15f7c091de2e20a4b6798ce8dcce3f86eddf26d2f19a7e4befe7d89d53f7a530"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/classification-recall/positive-denominator",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/classification-recall",
+      "entryContentSha256": "3d1d57aff7f5e4afe9acc7f9928bca280e62e0b8e7935d80562995522f5b286d"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/logic-absorption-law/and-absorption",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/logic-absorption-law",
+      "entryContentSha256": "5570b797cbc317c720ff07d01aa98a1fe342ad25fe1c048b7ccecc7aa48f7003"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/logic-absorption-law/or-absorption",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/logic-absorption-law",
+      "entryContentSha256": "7a78fd1e1679f396b6795e1ba13e0be280f9b3b7115314ed436b2a0a1e449632"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/logic-exclusive-disjunction/commutative",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/logic-exclusive-disjunction",
+      "entryContentSha256": "9645afd5c97d186616f19f1c839a8992c718bd204c0993409b38d63ca3a41cb1"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/logic-idempotence-law/and-idempotence",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/logic-idempotence-law",
+      "entryContentSha256": "956b8078758b0881bf31625f1d4a4251128d23a73847b87b7c08c081e4feddaa"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/logic-idempotence-law/or-idempotence",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/logic-idempotence-law",
+      "entryContentSha256": "fdf6c72410c0b644a8d53f1ed927a055a970818fbb75020c9174ae3f5a8b128a"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/mean-absolute-error/nonempty-paired-sample",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/mean-absolute-error",
+      "entryContentSha256": "ad2b197f0656ec3d75ca1d9f63903b3055740a89fe2abbcf5cf9c72cdc217ffc"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/opencs-c35199/bounded-variant",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/opencs-c35199",
+      "entryContentSha256": "975467cb79da34b9afcda805fb62ba72db5d4c6c76dccf76ee93c66c9b225b20"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-acknowledgment-number/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-acknowledgment-number",
+      "entryContentSha256": "d09b1d1630295bbd0b94743a73613011dbfb599e767e7cb34c3268132d4b99be"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-checksum/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-checksum",
+      "entryContentSha256": "816058dd5428a8c6597f19d5510a7aaa7ca28fc62de79a483c1fcd108c3f7abc"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-data-offset/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-data-offset",
+      "entryContentSha256": "43032141d2dc93152637e991d74686d090a08d02aeff7ad6b6a9553e7d43a13a"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-destination-port/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-destination-port",
+      "entryContentSha256": "fa2032b4fceb8e30df02c4163e7d889acccda3a890b0102f23198b580a8e78f9"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-flags/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-flags",
+      "entryContentSha256": "b7ad3854caa4df996e00dcead3712646a8edf7a0221604801bf2af56ed1bf523"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-receive-window/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-receive-window",
+      "entryContentSha256": "8863fb9d0dbed5d6e9c15368f009069392af2594b2c62f4434322edf352c6694"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-reserved-bits/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-reserved-bits",
+      "entryContentSha256": "a00b43873390ecec834458182a0ae0b48935f31900d34820e442c784f84a074d"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-sequence-number/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-sequence-number",
+      "entryContentSha256": "1fabd98a82685eecaf3d873a16ed52c0c1b1953171325e86118431f26c72458f"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-source-port/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-source-port",
+      "entryContentSha256": "5e0507c4adbc300121b66dcfcd85407a8fe9f4d983acd96c46d930fc6a341c55"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass4/tcp-urgent-pointer/rfc9293-layout",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/tcp-urgent-pointer",
+      "entryContentSha256": "78f742efc25d7df48973d6815d800e34944d851750eec04686cf99d1e3647c7f"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/algo-euclidean/variant-contract",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/algo-euclidean",
+      "entryContentSha256": "b2aca443ae9d72ffe4c8a25bb2c4495c1bdb5024ee70822dd2e641945da86f64"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/binary-range-signed/verified-width-8",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/binary-range-signed",
+      "entryContentSha256": "3a5eadac65f2ed95e7bd0dc2d30763a05b0a02e67b0febda92480a6d5b2ea02e"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/binary-search/variant-contract",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/binary-search",
+      "entryContentSha256": "b0423c380a9a54b429d7313480b3abd74c1c2c9fcf7264ff72f536f6f91b434e"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/breadth-first-search/variant-contract",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/breadth-first-search",
+      "entryContentSha256": "730514730761cd5ea526110eb100f8da207c979d075c12f24e867d4b3d519d52"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/cartesian-product/mathematical-scope",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/cartesian-product",
+      "entryContentSha256": "633319e2721b9bb4c9b0961bc29fe66a95b72a7ed20e15217fa5c2106fe95faf"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/math-combination/mathematical-scope",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/math-combination",
+      "entryContentSha256": "e948b75f7e14499727b6836d3266be5141e155c5744f8c6ab761eadcf42febf4"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/opencs-c36074/variant-contract",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/opencs-c36074",
+      "entryContentSha256": "3138edb198484db7ff9b17bcda6430ab5214496d805334b2766844251f0af350"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/predicate-tree/graph-scope",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/predicate-tree",
+      "entryContentSha256": "cc17757e768b7ada5da5e8573c31641e57eb4aa3ee7200f3af7a4a84b7e94e25"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/set-difference/mathematical-scope",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/set-difference",
+      "entryContentSha256": "23b9cdf2c5b78fa8fef6d8ceba1e25dc8eda2fc220c96ea3447f6d7696b0fb1b"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/set-intersection/mathematical-scope",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/set-intersection",
+      "entryContentSha256": "b096c9c8def259de96b671cbb09a4cb260040080cc10a87a49018ac61c6651e9"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/set-union/mathematical-scope",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/set-union",
+      "entryContentSha256": "4f0ba451b33f96c16e08aa776a819861bbd577b0f38d71447840be5eaaa2129a"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/sql-clause-where/three-valued-filter",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/sql-clause-where",
+      "entryContentSha256": "94e64c121b6f8fbc888921540a16ed54f81f2efbf7e91009c7af5d5d369e4d30"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass5/stato-0000628/positive-class-formula",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/stato-0000628",
+      "entryContentSha256": "b16c78959d2ee9ae1833c70c0c6ca87b89e399383f080efb0ce985dc7b620a21"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/algo-euclidean/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/algo-euclidean",
+      "entryContentSha256": "c620044655ba1216dc88dd06707d72042b9dbd80f2eccb83939f72fdfc8cd20c"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/algo-quicksort/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/algo-quicksort",
+      "entryContentSha256": "30dc936bdfcaa70bfffb7de19e3190d72f3173ebd1d5ff3a2fae8263f5778de7"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/array-data-structure/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/array-data-structure",
+      "entryContentSha256": "cb9c729407d4b0bab057ed8bd222362c9e6cf3dd521bff2966286684232dca3a"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/array-two-dimensional/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/array-two-dimensional",
+      "entryContentSha256": "c9e53718ddffc2c5ba45ec24ddbcfae5aec65b1d0136a1ba51224f0cae7609a3"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/binary-addition/column-rule",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/binary-addition",
+      "entryContentSha256": "19573ed66890c18e16f8388e99e85eb0826fae5d0f298b67b1f4371a2ed52b10"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/binary-search-tree/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/binary-search-tree",
+      "entryContentSha256": "69460c6e7a91cfff49d23a0b77ffba1f4c4e0b56d7ef5bee1f71b115364507cf"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/binary-search/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/binary-search",
+      "entryContentSha256": "881ef81990edcd08f43caebb7441bafe5f2421ca4e5f4b94f235eef2d032b842"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/breadth-first-search/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/breadth-first-search",
+      "entryContentSha256": "ba4ae34090dcd782e369e7f839e7a8ab55ca3d5030dfc6d80a493ab9d8485aba"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/control-flow-iteration/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/control-flow-iteration",
+      "entryContentSha256": "1af23a5170f0ed645987fded0dc025e40fdaa063bce025e0359e164be6955a9c"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/control-flow-selection/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/control-flow-selection",
+      "entryContentSha256": "5da5ba1fa056821247b556fab8cf4b7a679e6d441ead6e88605570a401d2443b"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/control-flow-sequence/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/control-flow-sequence",
+      "entryContentSha256": "2c7dc7ab212bf6859b83f403027697c1d95c6355dabe46149cfac49bbac4aa9b"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/database-foreign-key/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/database-foreign-key",
+      "entryContentSha256": "7e3196f190f5bc8770488d2a04b3a1821d8603ec383d628205af2af46ae688b3"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/database-primary-key/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/database-primary-key",
+      "entryContentSha256": "52b19e6b30a1a1fdf2353359dd01a4159b2fc0b101ecc1c8a9a9b8afccb66d38"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/dns-resolution/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/dns-resolution",
+      "entryContentSha256": "4c5b0d58c3d308373408a476e166d53e4f7cec05714b5bf8c7403a686b88f6ee"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/fixed-width-integer-type/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/fixed-width-integer-type",
+      "entryContentSha256": "bdc9e29edc72a1cee675471893956d539addd76d842da3bde2497baf812e3f38"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/function-return-value/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/function-return-value",
+      "entryContentSha256": "47012a481acfc512f2ef86cb01873d4b55b379a3c5ddca6cdfc0cf33be86e85a"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/half-adder/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/half-adder",
+      "entryContentSha256": "7dfda04fba0151a2a3fa939190bd6a8b4ffdadaaafebbb35f7cca779407d832e"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/http-protocol/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/http-protocol",
+      "entryContentSha256": "51cb4c249a5b4e0fe6ab9f3d26bbe8b1be204fa3a1992d42e822796a287edca0"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/linear-function-affine/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/linear-function-affine",
+      "entryContentSha256": "f827c7b2fe4c77bf74195aab7a776960517ff4f6a1ed91ee8567101a07f1ee1f"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/linear-search/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/linear-search",
+      "entryContentSha256": "923d2dc1b02bdbf6d9f40882d98a4d9d7d6a59fe0ee209e34fe860fc239117c0"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/logical-conjunction/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/logical-conjunction",
+      "entryContentSha256": "df197e6feb6d2a6227723940276a5f3a1f74a7bc8061caae68186973e35e9ad9"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/logical-disjunction/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/logical-disjunction",
+      "entryContentSha256": "980a4f72a4ffdd437c09f835f2e63ffc149e338fb9519c398e7e9a495cd716bb"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/math-circle-area/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/math-circle-area",
+      "entryContentSha256": "31b7dda44e340f4738395072dec0230924eda0edd4da1a7b9c7d67b00641953f"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/math-fraction-equivalent/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/math-fraction-equivalent",
+      "entryContentSha256": "cf1c710a7733a7475db1e73206093099053300af6d7cd34d7e2f03ac9d9a61fa"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/opencs-c16028/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/opencs-c16028",
+      "entryContentSha256": "c411f7aea784b37b859e8f1aad7585abd9f9d59723c57910adbea65ae715f72b"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/opencs-c35199/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/opencs-c35199",
+      "entryContentSha256": "c622cc228c7722494758eb09e787186d57c9b7de9f43a1b3364a1f273711bba1"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/program-assignment/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/program-assignment",
+      "entryContentSha256": "3e152c12a9a47eedc87038acf2a82d4b9af8a2f41cbca6b53cf0791bbacfeb28"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/program-variable/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/program-variable",
+      "entryContentSha256": "281e7a46b52c0cd7331cc0ec74b807866ecc6d48a03cb10d98e20a548528f97d"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/programming-data-type/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/programming-data-type",
+      "entryContentSha256": "9177bc554fa22d66e308b5ba7e5e34aa532bbccf5b546075ac932ac4d9a2a4c5"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/programming-expression/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/programming-expression",
+      "entryContentSha256": "c15f21ba1157e41eff44817029f59230dfb7f1ad626253def7e46452f5484f4e"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/programming-parameter/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/programming-parameter",
+      "entryContentSha256": "0bb8b394edbd21573876816f26463cd0f7833b3969c244092e3ef1a7f2c5c238"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/queue-dequeue/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/queue-dequeue",
+      "entryContentSha256": "94b8e728c3a188eb82994746fa2887a8a49e460bb097eda4e925a2abf1dc0a85"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/queue/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/queue",
+      "entryContentSha256": "6bf767fa231771073d3a168c667991f717a44ca2f70250b214a1bd644bcb3ba7"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/rooted-tree/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/rooted-tree",
+      "entryContentSha256": "26df3d2fe82856f38de4f1996c3f93cb54c2fc3629f93c1194aece3b9c8b4f26"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/set-intersection/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/set-intersection",
+      "entryContentSha256": "45d978db0bbb1376b81c7ebb3eb71d2e2db22382d289e4a5bdbb704770262697"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/stack-data-structure/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/stack-data-structure",
+      "entryContentSha256": "844150cf1e7f2fcbcb2cde8f560afc383983cac0f737e622a5980c5ee0bb5362"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/stack-pop/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/stack-pop",
+      "entryContentSha256": "17e5c14ec9d2d25d8821123f4bf3837d5eea7b4207c8fbbd14f1048b24127c30"
+    },
+    {
+      "entryIri": "https://curricula.live/id/formal-sciences/article/pass6/while-loop/school",
+      "conceptIri": "https://curricula.live/id/formal-sciences/concept/while-loop",
+      "entryContentSha256": "b659cbaebb5b11b333a3ae1d13eb433d1d135e7ff8043406bc2935fe3ab2b5c3"
+    }
+  ]
+}
