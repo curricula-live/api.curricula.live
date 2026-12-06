@@ -58,7 +58,7 @@ public final class ResourceIndex {
             if(r.id()==null || !ids.add(r.id())) throw new IllegalArgumentException("Duplicate/missing resource identifier");
             if(r.externalId()==null || r.externalId().isBlank() || r.id().length()>512 || r.provider()==null || !r.provider().matches("[a-z][a-z0-9-]{0,40}") || r.title()==null ||
                     !r.id().startsWith(r.provider()+":") || r.title().isBlank() || r.title().length()>300 || r.type()==null || !safeUrl(r.url(),r.provider())) continue;
-            if(!"VERIFIED".equals(r.urlStatus()) && !preview) continue;
+            if(!publicLinkEvidence(r.urlStatus()) && !preview) continue;
             if(!"APPROVED".equals(r.publication()) && !(preview && "PENDING".equals(r.publication()))) continue;
             resources.put(r.id(),r);
         }
@@ -84,9 +84,13 @@ public final class ResourceIndex {
         try {
             var u=URI.create(raw);
             if(!"https".equals(u.getScheme()) || u.getHost()==null || u.getUserInfo()!=null ||
-               !u.getHost().equals(u.getRawAuthority()) || u.getPort()!=-1 || u.getRawQuery()!=null || u.getRawFragment()!=null) return false;
+               !u.getHost().equals(u.getRawAuthority()) || u.getPort()!=-1 || u.getRawFragment()!=null) return false;
             String h=u.getHost(), p=u.getRawPath();
             if(p==null) return false;
+            if ("usaco".equals(provider))
+                return h.equals("usaco.org") && p.equals("/index.php") &&
+                    u.getRawQuery()!=null && u.getRawQuery().matches("page=viewproblem2&cpid=[1-9][0-9]*");
+            if(u.getRawQuery()!=null) return false;
             return switch(provider) {
                 case "pbinfo" -> h.equals("www.pbinfo.ro") && p.matches("/(?:probleme|articole|exercitii)/[0-9]+(?:/[A-Za-z0-9_-]+)?/?");
                 case "codeforces" -> h.equals("codeforces.com") && p.matches("/(?:problemset/problem/[0-9]+/[A-Za-z0-9]+|contest/[0-9]+/problem/[A-Za-z0-9]+)");
@@ -100,6 +104,11 @@ public final class ResourceIndex {
                 default -> false;
             };
         } catch(IllegalArgumentException ex) { return false; }
+    }
+    // A trusted publication can explicitly approve a reference without claiming HTTP success.
+    // Reconstructed IDs alone, blocked/unknown status, and generic unverified links stay private.
+    static boolean publicLinkEvidence(String status) {
+        return "VERIFIED".equals(status) || "CATALOG_CORROBORATED".equals(status) || "HISTORICAL_URL".equals(status);
     }
     static String sha256(byte[] b) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b)); }
