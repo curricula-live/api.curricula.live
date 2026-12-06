@@ -435,3 +435,25 @@ previous receipt before selecting it. The knowledge-rollback command also
 requires the intended previous receipt as a pin, checked under the store lock.
 The offline knowledge-status command includes the actual loaded formal status. Run the operator commands only when
 the owning API process is stopped; do not expose them over HTTP.
+
+## Scientific article projection
+
+Both concept documentation paths bind `manifestSha256` to the concept
+producer's selected publication while its dataset read transaction is
+held. The optional `scientificArticle` object uses
+`curricula-scientific-article/v1`. Its entries come from local
+`hasScientificCharacterisation` records in that publication's
+provenance graph. The selected, digest-verified RDF must explicitly
+record `published-reviewed` for the exact entry and concept. The article
+validator resolves the linked source assertion and verifies the local
+rule and ordered premise references for checked propositions.
+Mechanically checked propositions retain their scope and rule. Verified
+library declarations remain in the existing formal evidence API.
+
+When linked records exist, the private documentation response reports
+`scientificArticleReview` with projected and invalid counts, counts by
+withheld review state, and truncation. Pass 5 contains only
+`editorial-candidate` entries. Its fixture exports exercise the renderer
+with synthetic approvals. The Pass 5 activation bundle is qualified for
+staging. Production selection and article review need the established
+operator and ontology approvals, respectively.
