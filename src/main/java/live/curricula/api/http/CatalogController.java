@@ -53,7 +53,8 @@ public class CatalogController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Query must not be blank");
         }
         checkLimit(limit);
-        return new SearchResults(q.trim(), ((JenaKnowledgeCatalog) catalog).search(q.trim(), limit, producer));
+        var page = ((JenaKnowledgeCatalog) catalog).searchPage(q.trim(), limit, producer);
+        return new SearchResults(q.trim(), page.concepts(), page.suggestion());
     }
 
     private static void checkLimit(int limit) {
@@ -64,5 +65,6 @@ public class CatalogController {
 
     public record Status(String service, String stage, boolean knowledgeAvailable, boolean formalSciencesAvailable,
             live.curricula.api.rdf.FormalEvidenceCatalog.Availability formalEvidenceAvailability) {}
-    public record SearchResults(String query, List<ConceptSummary> concepts) {}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record SearchResults(String query, List<ConceptSummary> concepts, String suggestion) {}
 }
