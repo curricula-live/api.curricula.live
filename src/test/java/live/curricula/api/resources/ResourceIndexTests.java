@@ -31,7 +31,8 @@ class ResourceIndexTests {
         return Files.writeString(temp.resolve("index.json"),json);
     }
     @Test void rightsAndLinksFailClosed() throws Exception {
-        var i=new ResourceIndex(fixture(false).toString(),false,"");
+        var f=fixture(false);
+        var i=new ResourceIndex(f.toString(),ResourceIndex.sha256(Files.readAllBytes(f)),false,"");
         var page=i.query(iri,null,null,0,10);
         assertEquals(1,page.total());
         assertEquals(2,page.items().getFirst().relations().size());
@@ -45,14 +46,31 @@ class ResourceIndexTests {
     }
     @Test void privatePreviewExplicitlyLoopbackAndPaginated() throws Exception {
         var f=fixture(false).toString();
-        assertThrows(IllegalArgumentException.class,()->new ResourceIndex(f,true,"0.0.0.0"));
-        var i=new ResourceIndex(f,true,"127.0.0.1");
+        assertThrows(IllegalArgumentException.class,()->new ResourceIndex(f,"",true,"0.0.0.0"));
+        var i=new ResourceIndex(f,"",true,"127.0.0.1");
         assertTrue(i.query(iri,"pbinfo",null,0,1).hasMore());
         assertEquals(2,i.query(iri,null,null,1,1).total());
         assertFalse(i.query(iri,null,null,1,1).hasMore());
     }
+    @Test void trustedDigestAndProviderPolicies() throws Exception {
+        var f=fixture(false);
+        assertThrows(IllegalArgumentException.class,()->new ResourceIndex(f.toString(),"",false,""));
+        assertThrows(IllegalArgumentException.class,()->new ResourceIndex(f.toString(),"b".repeat(64),false,""));
+        assertTrue(ResourceIndex.safeUrl("https://exercism.org/tracks/python/exercises/binary-search","exercism"));
+        assertTrue(ResourceIndex.safeUrl("https://cses.fi/problemset/task/123","cses"));
+        assertTrue(ResourceIndex.safeUrl("https://codeforces.com/contest/42/problem/A","codeforces"));
+        assertTrue(ResourceIndex.safeUrl("https://atcoder.jp/contests/abc123/tasks/abc123_a","atcoder"));
+        assertTrue(ResourceIndex.safeUrl("https://github.com/leanprover-community/NNG4/blob/"+"a".repeat(40)+"/Game/Levels/Addition/L01zero_add.lean","nng"));
+        assertFalse(ResourceIndex.safeUrl("https://github.com/evil/NNG4/blob/"+"a".repeat(40)+"/Game/Levels/Addition/L01zero_add.lean","nng"));
+        assertFalse(ResourceIndex.safeUrl("https://exercism.org.evil/tracks/python/exercises/binary-search","exercism"));
+        assertFalse(ResourceIndex.safeUrl("https://exercism.org:443/tracks/python/exercises/binary-search","exercism"));
+        assertFalse(ResourceIndex.safeUrl("https://exercism.org/tracks/python/exercises/binary-search?next=x","exercism"));
+        assertFalse(ResourceIndex.safeUrl("https://cses.fi/problemset/task/123","pbinfo"));
+        assertFalse(ResourceIndex.safeUrl("https://cses.fi/problemset/task/%2e%2e","cses"));
+    }
     @Test void rejectDuplicateAndUnsafeUrls() throws Exception {
-        assertThrows(IllegalArgumentException.class,()->new ResourceIndex(fixture(true).toString(),false,""));
+        var f=fixture(true);
+        assertThrows(IllegalArgumentException.class,()->new ResourceIndex(f.toString(),ResourceIndex.sha256(Files.readAllBytes(f)),false,""));
         assertFalse(ResourceIndex.safeUrl("javascript:alert(1)","pbinfo"));
         assertFalse(ResourceIndex.safeUrl("https://www.pbinfo.ro@evil.example/probleme/1","pbinfo"));
         assertFalse(ResourceIndex.safeUrl("https://www.pbinfo.ro/probleme/1?next=x","pbinfo"));
