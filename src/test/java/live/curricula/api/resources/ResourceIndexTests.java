@@ -84,6 +84,34 @@ class ResourceIndexTests {
         assertFalse(ResourceIndex.safeUrl("https://usaco.org/index.php?page=viewproblem2&cpid=965","pbinfo"));
         assertFalse(ResourceIndex.safeUrl("https://usaco.org/index.php?page=viewproblem2&cpid=965#x","usaco"));
     }
+    @Test void actualR008PreviewPreservesExistingApprovals() throws Exception {
+        String file=System.getenv("CURRICULA_EXERCISEBANK_PREVIEW");
+        String priorFile=System.getenv("CURRICULA_EXERCISEBANK_PRIOR");
+        org.junit.jupiter.api.Assumptions.assumeTrue(file!=null && priorFile!=null,
+            "Set exact consolidated preview and previously approved index paths");
+        var mapper=tools.jackson.databind.json.JsonMapper.builder().build();
+        var bytes=Files.readAllBytes(Path.of(file));var priorBytes=Files.readAllBytes(Path.of(priorFile));
+        var snapshot=mapper.readValue(bytes,ResourceIndex.Snapshot.class);
+        var prior=mapper.readValue(priorBytes,ResourceIndex.Snapshot.class);
+        var preview=new ResourceIndex(file,ResourceIndex.sha256(bytes),true,"127.0.0.1");
+        var publicIndex=new ResourceIndex(file,ResourceIndex.sha256(bytes),false,"");
+        var priorIndex=new ResourceIndex(priorFile,ResourceIndex.sha256(priorBytes),false,"");
+        assertTrue(preview.compatible(snapshot.manifestSha256()));
+        assertFalse(preview.compatible("0".repeat(64)));
+        assertEquals(56,prior.resources().size());
+        assertTrue(snapshot.resources().containsAll(prior.resources()));
+        assertTrue(snapshot.alignments().containsAll(prior.alignments()));
+        var expected=new java.util.HashMap<String,java.util.Set<String>>();
+        for(var a:snapshot.alignments())
+            expected.computeIfAbsent(a.conceptIri(),k->new java.util.HashSet<>()).add(a.resourceId());
+        for(var group:expected.entrySet()) {
+            String iri=group.getKey();var actual=new java.util.HashSet<String>();
+            for(int offset=0;offset<group.getValue().size();offset+=100)
+                preview.query(iri,null,null,offset,100).items().forEach(x->actual.add(x.id()));
+            assertEquals(group.getValue(),actual,iri);
+            assertEquals(priorIndex.query(iri,null,null,0,100),publicIndex.query(iri,null,null,0,100),iri);
+        }
+    }
     @Test void rejectDuplicateAndUnsafeUrls() throws Exception {
         var f=fixture(true);
         assertThrows(IllegalArgumentException.class,()->new ResourceIndex(f.toString(),ResourceIndex.sha256(Files.readAllBytes(f)),false,""));

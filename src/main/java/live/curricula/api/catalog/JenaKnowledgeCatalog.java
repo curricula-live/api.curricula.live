@@ -111,11 +111,21 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
 
     private record Ranked(ConceptSummary concept, int rank) { }
 
+    public record SearchPage(List<ConceptSummary> concepts, String suggestion) {}
+
     @Override public List<ConceptSummary> search(String text, int limit) {
         return search(text, limit, null);
     }
 
     public List<ConceptSummary> search(String text, int limit, String producerId) {
+        return searchPage(text, limit, producerId, false).concepts();
+    }
+
+    public SearchPage searchPage(String text, int limit, String producerId) {
+        return searchPage(text, limit, producerId, true);
+    }
+
+    private SearchPage searchPage(String text, int limit, String producerId, boolean suggest) {
         var selectedProducers = producerId == null ? List.of(RdfOntologyRegistry.FORMAL_SCIENCES)
                 : ontologies.producers().stream().filter(p -> "all".equals(producerId) || p.id().equals(producerId)).toList();
         if (selectedProducers.isEmpty()) throw new IllegalArgumentException("Unknown ontology producer");
@@ -124,13 +134,13 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
             throw new IllegalArgumentException("Provide searchable text of at most 160 characters and a limit of 1..100");
         }
         String needle = normalize(text);
-        if (needle.isBlank()) return List.of();
-        java.util.function.Function<org.apache.jena.query.Dataset, List<ConceptSummary>> query = dataset -> {
+        if (needle.isBlank()) return new SearchPage(List.of(), null);
+        java.util.function.Function<org.apache.jena.query.Dataset, SearchPage> query = dataset -> {
             var best = new PriorityQueue<>(limit, RANK_ORDER.reversed());
-            for (var producer : selectedProducers) {
-                addMatches(dataset.getNamedModel(producer.graphIri("asserted")), needle, limit, best);
-            }
-            return best.stream().sorted(RANK_ORDER).map(Ranked::concept).toList();
+            var asserted = selectedProducers.stream().map(p -> dataset.getNamedModel(p.graphIri("asserted"))).toList();
+            for (var model : asserted) addMatches(model, needle, limit, best);
+            var results = best.stream().sorted(RANK_ORDER).map(Ranked::concept).toList();
+            return new SearchPage(results, suggest && results.isEmpty() ? spellingSuggestion(asserted, needle) : null);
         };
         return producerId == null ? store.readFormal(query) : store.read(query);
     }
@@ -164,11 +174,12 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
     /** Use each searchable predicate's TDB2 index and keep one relevance score per matching concept. */
     private static Map<Resource, Integer> matchingSubjects(Model asserted, String needle) {
         var matches = new HashMap<Resource, Integer>();
+        String singularNeedle = singularPhrase(needle);
         var concepts = asserted.listResourcesWithProperty(RDF.type, SKOS.Concept);
         try {
             while (concepts.hasNext()) {
                 Resource concept = concepts.next();
-                if (concept.isURIResource()) recordRank(matches, concept, rank(slugFromIri(concept.getURI()), needle, 2));
+                if (concept.isURIResource()) recordRank(matches, concept, rank(slugFromIri(concept.getURI()), needle, singularNeedle, 1));
             }
         } finally {
             concepts.close();
@@ -185,7 +196,7 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
                         case Resource resource when resource.isURIResource() -> resource.getURI();
                         default -> "";
                     };
-                    recordRank(matches, statement.getSubject(), rank(value, needle, labelPriority));
+                    recordRank(matches, statement.getSubject(), rank(value, needle, singularNeedle, labelPriority == 1 ? 2 : labelPriority == 2 ? 3 : 0));
                 }
             } finally {
                 terms.close();
@@ -198,12 +209,76 @@ public final class JenaKnowledgeCatalog implements KnowledgeCatalog {
         if (rank > 0) matches.merge(concept, rank, Math::max);
     }
 
-    private static int rank(String value, String needle, int labelPriority) {
+    private static int rank(String value, String needle, String singularNeedle, int labelPriority) {
         String normalized = normalize(value);
-        if (!normalized.contains(needle)) return 0;
-        if (labelPriority == 0) return 1;
-        if (normalized.equals(needle)) return 3 + labelPriority;
-        return normalized.startsWith(needle) ? 3 : 2;
+        if (labelPriority == 0) return normalized.contains(needle) ? 1 : 0;
+        if (normalized.equals(needle)) return 80 + labelPriority;
+        String singular = singularPhrase(normalized);
+        if (singular.equals(singularNeedle)) return 70 + labelPriority;
+        if (singular.startsWith(singularNeedle + " ")) return 60 + labelPriority;
+        if ((" " + singular + " ").contains(" " + singularNeedle + " ")) return 50 + labelPriority;
+        if (normalized.startsWith(needle)) return 30 + labelPriority;
+        return normalized.contains(needle) ? 20 + labelPriority : 0;
+    }
+
+    private static String singularPhrase(String phrase) {
+        // Conservative inflection matching for ordinary English labels. No semantic substitutions.
+        if (phrase.indexOf('s') < 0) return phrase;
+        return java.util.Arrays.stream(phrase.split(" ")).map(word -> {
+            if (word.length() > 4 && word.endsWith("ies")) return word.substring(0, word.length() - 3) + "y";
+            if (word.length() > 3 && word.endsWith("s") && !word.endsWith("ss") && !word.endsWith("us")
+                    && !word.endsWith("is") && !word.endsWith("es")) return word.substring(0, word.length() - 1);
+            return word;
+        }).collect(java.util.stream.Collectors.joining(" "));
+    }
+
+    private static String spellingSuggestion(List<Model> models, String needle) {
+        if (needle.length() < 5 || needle.length() > 42 || !needle.matches("[a-z]+( [a-z]+){0,3}")) return null;
+        String[] words = needle.split(" ");
+        int best = 3;
+        String label = null;
+        String identity = null;
+        boolean tied = false;
+        for (var model : models) {
+            var labels = model.listStatements(null, SKOS.prefLabel, (RDFNode) null);
+            try {
+                while (labels.hasNext()) {
+                    var statement = labels.next();
+                    if (!statement.getSubject().isURIResource() || !(statement.getObject() instanceof Literal literal)
+                            || !displayLanguage(literal) || !model.contains(statement.getSubject(), RDF.type, SKOS.Concept)) continue;
+                    String[] candidate = normalize(literal.getString()).split(" ");
+                    if (candidate.length != words.length) continue;
+                    int edits = 0;
+                    for (int i = 0; i < words.length; i++) {
+                        if (words[i].equals(candidate[i])) continue;
+                        if (words[i].length() < 4 || !oneEdit(words[i], candidate[i])) { edits = 3; break; }
+                        edits++;
+                    }
+                    String iri = statement.getSubject().getURI();
+                    if (edits == best && edits < 3 && !iri.equals(identity)) tied = true;
+                    if (edits > 0 && edits < best) {
+                        best = edits;
+                        label = literal.getString();
+                        identity = iri;
+                        tied = false;
+                    }
+                }
+            } finally { labels.close(); }
+        }
+        return tied ? null : label;
+    }
+
+    private static boolean oneEdit(String left, String right) {
+        if (Math.abs(left.length() - right.length()) > 1) return false;
+        if (left.length() > right.length()) return oneEdit(right, left);
+        int start = 0;
+        while (start < left.length() && left.charAt(start) == right.charAt(start)) start++;
+        if (left.length() != right.length()) return left.regionMatches(start, right, start + 1, left.length() - start);
+        if (start == left.length()) return true;
+        if (left.regionMatches(start + 1, right, start + 1, left.length() - start - 1)) return true;
+        return start + 1 < left.length() && left.charAt(start) == right.charAt(start + 1)
+                && left.charAt(start + 1) == right.charAt(start)
+                && left.regionMatches(start + 2, right, start + 2, left.length() - start - 2);
     }
 
     private static String normalize(String text) {
