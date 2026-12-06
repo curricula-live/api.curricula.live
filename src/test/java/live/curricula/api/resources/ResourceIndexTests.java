@@ -68,6 +68,22 @@ class ResourceIndexTests {
         assertFalse(ResourceIndex.safeUrl("https://cses.fi/problemset/task/123","pbinfo"));
         assertFalse(ResourceIndex.safeUrl("https://cses.fi/problemset/task/%2e%2e","cses"));
     }
+    @Test void separatesIdentityFromReachability() throws Exception {
+        for (String status : new String[]{"CATALOG_CORROBORATED","HISTORICAL_URL","HISTORICAL_ID","UNVERIFIED","HTTP_403"}) {
+            var f=fixture(false);
+            Files.writeString(f,Files.readString(f).replace("\"urlStatus\":\"VERIFIED\"","\"urlStatus\":\""+status+"\""));
+            var index=new ResourceIndex(f.toString(),ResourceIndex.sha256(Files.readAllBytes(f)),false,"");
+            assertEquals(ResourceIndex.publicLinkEvidence(status)?1:0,index.query(iri,null,null,0,10).total(),status);
+        }
+        assertTrue(ResourceIndex.publicLinkEvidence("CATALOG_CORROBORATED"));
+        assertTrue(ResourceIndex.publicLinkEvidence("HISTORICAL_URL"));
+        assertFalse(ResourceIndex.publicLinkEvidence("HISTORICAL_ID"));
+        assertFalse(ResourceIndex.publicLinkEvidence("HTTP_403"));
+        assertTrue(ResourceIndex.safeUrl("https://usaco.org/index.php?page=viewproblem2&cpid=965","usaco"));
+        assertFalse(ResourceIndex.safeUrl("https://usaco.org/index.php?page=viewproblem2&cpid=965&redirect=other","usaco"));
+        assertFalse(ResourceIndex.safeUrl("https://usaco.org/index.php?page=viewproblem2&cpid=965","pbinfo"));
+        assertFalse(ResourceIndex.safeUrl("https://usaco.org/index.php?page=viewproblem2&cpid=965#x","usaco"));
+    }
     @Test void rejectDuplicateAndUnsafeUrls() throws Exception {
         var f=fixture(true);
         assertThrows(IllegalArgumentException.class,()->new ResourceIndex(f.toString(),ResourceIndex.sha256(Files.readAllBytes(f)),false,""));
