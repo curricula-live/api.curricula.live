@@ -85,8 +85,9 @@ public final class ScientificArticleAuthorizations {
                 throw new IllegalArgumentException("Invalid or duplicate authorization record");
             if (!"approved".equals(text(row, "decision"))) continue;
             String approver = text(row, "approverIdentity");
+            JsonNode revisionHold = row.get("revisionHold");
             if (approver == null || approver.isBlank() || !"accepted".equals(text(row, "proposedDecision"))
-                    || row.path("revisionHold").asBoolean(false)
+                    || revisionHold != null && (!revisionHold.isBoolean() || revisionHold.asBoolean())
                     || "revision-before-authorization".equals(text(row, "reviewDecision"))
                     || "revision-before-authorization".equals(text(row, "editorialReviewDecision"))
                     || held(manifest, id)) continue;

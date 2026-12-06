@@ -436,9 +436,7 @@ requires the intended previous receipt as a pin, checked under the store lock.
 The offline knowledge-status command includes the actual loaded formal status. Run the operator commands only when
 the owning API process is stopped; do not expose them over HTTP.
 
-## Scientific article projection
-
-## J004 — Pass 6 scientific article authorization
+## Pass 6 scientific article authorization
 
 The public article projection is **default deny**. Canonical RDF contains
 `editorial-candidate` records only; a value of `published-reviewed` inside
@@ -480,7 +478,8 @@ Each approved row must contain:
 A proposal envelope, fixture/synthetic markers, duplicate entry IDs, stale
 manifest or content, incorrect identity, missing approver, absent file or
 digest mismatch never grants publication. A non-approved row or a row
-marked with a revision hold does not publish. The exact-byte SHA-256
+marked with a revision hold does not publish. If supplied, `revisionHold`
+must be a JSON boolean and must be false for publication. The exact-byte SHA-256
 is supplied through the operator's trusted configuration, not read from
 the authorization file itself. No approval file is generated here.
 

@@ -77,6 +77,11 @@ class ScientificArticleAuthorizationsTests {
         var held = ledger();
         ((ObjectNode) held.path("authorizations").get(0)).put("revisionHold", true);
         assertFalse(load(held).permits(MANIFEST, CONCEPT, ID, entry()));
+        var malformedHold = ledger();
+        ((ObjectNode) malformedHold.path("authorizations").get(0)).put("revisionHold", "pending");
+        assertFalse(load(malformedHold).permits(MANIFEST, CONCEPT, ID, entry()));
+        ((ObjectNode) malformedHold.path("authorizations").get(0)).put("revisionHold", false);
+        assertTrue(load(malformedHold).permits(MANIFEST, CONCEPT, ID, entry()));
         var duplicate = ledger();
         ((tools.jackson.databind.node.ArrayNode) duplicate.path("authorizations")).add(duplicate.path("authorizations").get(0).deepCopy());
         assertThrows(IllegalArgumentException.class, () -> load(duplicate));
